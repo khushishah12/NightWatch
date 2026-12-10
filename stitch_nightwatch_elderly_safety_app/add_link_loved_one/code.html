@@ -1,0 +1,240 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add / Link Loved One — NightWatch</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#19324D',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EAF1FF',
+        'on-primary-container': '#001D37',
+        'secondary': '#4C9A91',
+        'on-secondary': '#00201D',
+        'secondary-action': '#0E6A62',
+        'on-secondary-action': '#FFFFFF',
+        'secondary-container': '#E3F3F1',
+        'on-secondary-container': '#003733',
+        'surface': '#F7F8F6',
+        'on-surface': '#24313D',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#24313D',
+        'surface-container': '#EEF1F0',
+        'on-surface-variant': '#58626B',
+        'muted-grey': '#78838C',
+        'outline': '#CBD2D6',
+        'outline-variant': '#E2E6E8',
+        'success': '#3C9B72',
+        'on-success': '#002113',
+        'success-action': '#006C49',
+        'on-success-action': '#FFFFFF',
+        'success-container': '#E6F4EE',
+        'on-success-container': '#003824',
+        'warning': '#E8A23A',
+        'on-warning': '#2A1800',
+        'warning-container': '#FDF3E3',
+        'on-warning-container': '#462B00',
+        'critical': '#D9534F',
+        'on-critical': '#390004',
+        'critical-action': '#AC3231',
+        'on-critical-action': '#FFFFFF',
+        'critical-container': '#FDECEC',
+        'on-critical-container': '#68000B',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '27px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['17px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto bg-surface flex flex-col justify-between px-gutter-lg py-gutter-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Header -->
+    <header class="flex items-center justify-between gap-gutter-md pb-gutter-md">
+      <a href="../family-home/FamilyHomeDashboard.html" class="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-surface-card border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-md">Back</span>
+      </a>
+      <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Add Loved One</h1>
+      <div class="w-16" aria-hidden="true"></div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex flex-col gap-gutter-lg">
+
+      <!-- Consent Explanation -->
+      <div class="rounded-lg bg-secondary-container text-on-secondary-container border border-secondary/30 p-gutter-md flex items-start gap-gutter-sm">
+        <span class="material-symbols-outlined text-[22px] shrink-0 mt-0.5" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified_user</span>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-pretty">
+          Monitoring access requires your loved one&#39;s consent. They will see and approve your request on their phone before any status is shared.
+        </p>
+      </div>
+
+      <!-- Option 1: Connection Code -->
+      <section class="bg-surface-card rounded-xl border border-outline-variant p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[22px] text-primary" aria-hidden="true">pin</span>
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Use a Connection Code</h2>
+        </div>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+          Enter the 6-character code shown in your loved one&#39;s NightWatch Family tab.
+        </p>
+        <div class="flex gap-gutter-sm">
+          <input id="code-input" type="text" value="NW-4829" class="flex-1 min-h-12 px-gutter-md rounded-md border border-outline bg-surface text-on-surface font-mono text-mono-md uppercase">
+          <button type="button" onclick="setStage(&#39;sent&#39;)" class="min-h-12 px-gutter-lg rounded-md bg-primary text-on-primary font-label text-label-md">
+            Connect
+          </button>
+        </div>
+      </section>
+
+      <!-- Option 2: Phone Invitation -->
+      <section class="bg-surface-card rounded-xl border border-outline-variant p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[22px] text-secondary-action" aria-hidden="true">sms</span>
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Send Phone Invitation</h2>
+        </div>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+          Send an invitation link directly to your loved one&#39;s phone number.
+        </p>
+        <div class="flex gap-gutter-sm">
+          <input id="phone-input" type="tel" placeholder="(555) 390-1122" class="flex-1 min-h-12 px-gutter-md rounded-md border border-outline bg-surface text-on-surface font-body text-body-md tabular-nums">
+          <button type="button" onclick="setStage(&#39;waiting&#39;)" class="min-h-12 px-gutter-lg rounded-md bg-secondary-action text-on-secondary-action font-label text-label-md">
+            Invite
+          </button>
+        </div>
+      </section>
+
+      <!-- Connection Stages Tracker -->
+      <section aria-label="Connection status" class="bg-surface-card rounded-xl border border-outline-variant p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Connection Status</h2>
+          <span id="stage-badge" data-design-text-token="label-sm" class="px-3 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Waiting for approval</span>
+        </div>
+
+        <ol class="flex flex-col gap-gutter-sm">
+          <li class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[20px] text-success-action" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Request sent</span>
+          </li>
+          <li class="flex items-center gap-gutter-sm">
+            <span id="wait-icon" class="material-symbols-outlined text-[20px] text-warning" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">schedule</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Waiting for approval</span>
+          </li>
+          <li class="flex items-center gap-gutter-sm">
+            <span id="app-icon" class="material-symbols-outlined text-[20px] text-outline" aria-hidden="true">radio_button_unchecked</span>
+            <span id="app-text" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Connection approved</span>
+          </li>
+          <li class="flex items-center gap-gutter-sm">
+            <span id="dec-icon" class="material-symbols-outlined text-[20px] text-outline" aria-hidden="true">radio_button_unchecked</span>
+            <span id="dec-text" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Connection declined</span>
+          </li>
+        </ol>
+
+        <!-- Prototype Stage Preview Controls -->
+        <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs border-t border-outline-variant">
+          <button type="button" onclick="setStage(&#39;approved&#39;)" class="min-h-10 rounded-md bg-success-container text-on-success-container font-label text-label-sm">Simulate Approved</button>
+          <button type="button" onclick="setStage(&#39;declined&#39;)" class="min-h-10 rounded-md bg-critical-container text-on-critical-container font-label text-label-sm">Simulate Declined</button>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <script>
+    function setStage(stage) {
+      const badge = document.getElementById('stage-badge');
+      const appIcon = document.getElementById('app-icon');
+      const appText = document.getElementById('app-text');
+      const decIcon = document.getElementById('dec-icon');
+      const decText = document.getElementById('dec-text');
+
+      if (stage === 'approved') {
+        badge.className = 'px-3 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm';
+        badge.textContent = 'Connection approved';
+        appIcon.textContent = 'check_circle';
+        appIcon.className = 'material-symbols-outlined text-[20px] text-success-action';
+        appText.className = 'font-body text-body-sm text-on-surface';
+        decIcon.textContent = 'radio_button_unchecked';
+        decIcon.className = 'material-symbols-outlined text-[20px] text-outline';
+      } else if (stage === 'declined') {
+        badge.className = 'px-3 py-1 rounded-full bg-critical-container text-on-critical-container font-label text-label-sm';
+        badge.textContent = 'Connection declined';
+        decIcon.textContent = 'cancel';
+        decIcon.className = 'material-symbols-outlined text-[20px] text-critical-action';
+        decText.className = 'font-body text-body-sm text-on-surface';
+        appIcon.textContent = 'radio_button_unchecked';
+        appIcon.className = 'material-symbols-outlined text-[20px] text-outline';
+      } else {
+        badge.className = 'px-3 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm';
+        badge.textContent = stage === 'sent' ? 'Request sent' : 'Waiting for approval';
+      }
+    }
+  </script>
+
+
+</body></html>

@@ -1,0 +1,312 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Family Home Dashboard — NightWatch</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#19324D',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EAF1FF',
+        'on-primary-container': '#001D37',
+        'secondary': '#4C9A91',
+        'on-secondary': '#00201D',
+        'secondary-action': '#0E6A62',
+        'on-secondary-action': '#FFFFFF',
+        'secondary-container': '#E3F3F1',
+        'on-secondary-container': '#003733',
+        'surface': '#F7F8F6',
+        'on-surface': '#24313D',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#24313D',
+        'surface-container': '#EEF1F0',
+        'on-surface-variant': '#58626B',
+        'muted-grey': '#78838C',
+        'outline': '#CBD2D6',
+        'outline-variant': '#E2E6E8',
+        'success': '#3C9B72',
+        'on-success': '#002113',
+        'success-action': '#006C49',
+        'on-success-action': '#FFFFFF',
+        'success-container': '#E6F4EE',
+        'on-success-container': '#003824',
+        'warning': '#E8A23A',
+        'on-warning': '#2A1800',
+        'warning-container': '#FDF3E3',
+        'on-warning-container': '#462B00',
+        'critical': '#D9534F',
+        'on-critical': '#390004',
+        'critical-action': '#AC3231',
+        'on-critical-action': '#FFFFFF',
+        'critical-container': '#FDECEC',
+        'on-critical-container': '#68000B',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '27px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['17px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto bg-surface flex flex-col justify-between pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Header -->
+    <header class="px-gutter-lg pt-gutter-xl pb-gutter-md flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <a href="../role-selection/RoleSelection.html" aria-label="Switch role" class="shrink-0">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAW8F_VKHz0qTfeDW0dXf3yY8fSUrAjDRpIAUwn7Mq98miM_ctjMR1P3uj4QMbA-bvgjh8X8J0jU5L57Tf_miBEim0Qc85FVnDi8QF95mIYkA-Y1LYWiwErzB4asoKiYlbXiXDZzDz2i1s5VZrkZIAm8m406rhBMUCCfx67TN5loLPz1CthNdklAnbFLUXAUgWvk4JtmFwZAB7mSTvQLQgU1QqRh7QMCXgOhl17SyJtMVs0Ug" alt="Sarah Miller" class="w-12 h-12 rounded-full object-cover border-2 border-surface-card shadow-sm">
+        </a>
+        <div class="flex flex-col">
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Wednesday, Dec 9</p>
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Hello, Sarah</h1>
+        </div>
+      </div>
+
+      <a href="../incident-details/IncidentDetails.html" aria-label="2 unread alerts" class="relative inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface-card text-on-surface border border-outline-variant hover:bg-surface-container transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">notifications</span>
+        <!-- COMPONENT: badge-numeric -->
+        <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-[20px] h-[20px] px-1 rounded-full bg-critical-action text-on-critical-action font-label text-label-sm tabular-nums">
+          <span data-design-text-token="label-sm">2</span>
+        </span>
+      </a>
+    </header>
+
+    <!-- Main Content -->
+    <main class="px-gutter-lg flex flex-col gap-gutter-xl">
+
+      <!-- Your Loved Ones -->
+      <section aria-label="Your Loved Ones" class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Your Loved Ones</h2>
+          <a href="#add-loved-one" class="inline-flex items-center gap-1 font-label text-label-md text-secondary-action hover:underline">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+            <span data-design-text-token="label-md">Add</span>
+          </a>
+        </div>
+
+        <!-- Loved One 1: Arthur Miller (Green) -->
+        <!-- COMPONENT: card-action -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-card text-on-surface-card rounded-lg border border-outline-variant p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-md">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrB-HZmQY8IPJYVwUIbJ5-7kF9n-6YKbYsCS5N-Qc3CdKslvTks-bQHbOWSozHdOaS9E94TdyIqie6ept-2zgOcvzRiwZNoji9KaFWHiXfHv5qFLRIr36vh7_hYygKfMFWzRfB6Ka7WY4ZTfABwTG_3rWQOyCrSU5gY6VzA8Pu7woQu3DE7rKGGU5DqV7hSNaeenX52SyzOCQ1_b1bty1zOOcGMAqqVyVSTMYDLLWuPxZo11mJlJ" alt="Arthur Miller" class="w-12 h-12 rounded-full object-cover border border-outline-variant">
+              <div>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Arthur Miller</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Father</p>
+              </div>
+            </div>
+            <!-- COMPONENT: badge-success -->
+            <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm shrink-0">
+              <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">No current concern</span>
+            </span>
+          </header>
+
+          <div class="grid grid-cols-2 gap-gutter-sm bg-surface rounded-md p-gutter-md">
+            <div>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Last check-in</p>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface font-medium tabular-nums">Today, 8:15 AM</p>
+            </div>
+            <div>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Monitoring</p>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface font-medium">Active on phone</p>
+            </div>
+          </div>
+
+          <footer class="grid grid-cols-2 gap-gutter-sm">
+            <a href="../elderly-home/ElderlyHomeDashboard.html" class="inline-flex items-center justify-center min-h-[44px] rounded-md bg-primary text-on-primary font-label text-label-md">
+              <span data-design-text-token="label-md">View Details</span>
+            </a>
+            <button type="button" class="inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-md bg-surface-container text-on-surface font-label text-label-md">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span>
+              <span data-design-text-token="label-md">Call</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- Loved One 2: Eleanor Vance (Amber) -->
+        <!-- COMPONENT: card-action -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-card text-on-surface-card rounded-lg border border-warning/50 p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-md">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCzAnCkL_lIqcbTFZir6lHRUQjGmwbop4qohCeo6NY3sbEy0yVufnUjibLFUDetRLtiAvVBf2nEVNKkue_7m85g3kP3FV-6IhFWGzNK7TimIYEhG63ytpKCfTF3wWMRREtuQdVm5uI5kZwAzTRE812Lo-mVvTgWFH46wyfclG0MwSPJvz5bORbhncoIquMttRtuvd-r-u4Frf52PkXcCygT_8BAZ3FQeIqpKjG4GNaP7d_TsOBG" alt="Eleanor Vance" class="w-12 h-12 rounded-full object-cover border border-outline-variant">
+              <div>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Eleanor Vance</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Mother-in-law</p>
+              </div>
+            </div>
+            <!-- COMPONENT: badge-warning -->
+            <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm shrink-0">
+              <span class="w-2 h-2 rounded-full bg-warning" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">Attention needed</span>
+            </span>
+          </header>
+
+          <div class="grid grid-cols-2 gap-gutter-sm bg-surface rounded-md p-gutter-md">
+            <div>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Last check-in</p>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface font-medium tabular-nums">Yesterday, 8:30 PM</p>
+            </div>
+            <div>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Monitoring</p>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface font-medium">Active on phone</p>
+            </div>
+          </div>
+
+          <footer class="grid grid-cols-2 gap-gutter-sm">
+            <a href="../incident-details/IncidentDetails.html" class="inline-flex items-center justify-center min-h-[44px] rounded-md bg-primary text-on-primary font-label text-label-md">
+              <span data-design-text-token="label-md">Review Alert</span>
+            </a>
+            <button type="button" class="inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-md bg-secondary-action text-on-secondary-action font-label text-label-md">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span>
+              <span data-design-text-token="label-md">Call</span>
+            </button>
+          </footer>
+        </article>
+
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+          Status reflects recent smartphone activity and check-ins, not a medical assessment.
+        </p>
+      </section>
+
+      <!-- Recent Activity -->
+      <section aria-label="Recent Activity" class="flex flex-col gap-gutter-sm">
+        <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Recent Activity</h2>
+        <div class="bg-surface-card rounded-lg border border-outline-variant divide-y divide-outline-variant">
+          <a href="../incident-details/IncidentDetails.html" class="p-gutter-md flex items-center justify-between gap-gutter-md hover:bg-surface">
+            <div class="flex items-center gap-gutter-md">
+              <span class="w-2.5 h-2.5 rounded-full bg-warning shrink-0" aria-hidden="true"></span>
+              <div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface font-medium">Welfare prompt unanswered</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">Eleanor Vance • 10:35 PM</p>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </a>
+
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <span class="w-2.5 h-2.5 rounded-full bg-success shrink-0" aria-hidden="true"></span>
+              <div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface font-medium">Daily check-in completed</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">Arthur Miller • 8:15 AM</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <span class="w-2.5 h-2.5 rounded-full bg-secondary shrink-0" aria-hidden="true"></span>
+              <div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface font-medium">Incident resolved</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">Arthur Miller • Yesterday</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick Actions -->
+      <section aria-label="Quick Actions" class="flex flex-col gap-gutter-sm">
+        <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Quick Actions</h2>
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <a href="../incident-details/IncidentDetails.html" class="bg-surface-card rounded-lg border border-outline-variant p-gutter-md flex items-center gap-gutter-sm hover:border-primary">
+            <span class="material-symbols-outlined text-[22px] text-primary" aria-hidden="true">notifications_active</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">View Alerts</span>
+          </a>
+          <a href="../add-loved-one/AddLovedOne.html" class="bg-surface-card rounded-lg border border-outline-variant p-gutter-md flex items-center gap-gutter-sm hover:border-primary">
+            <span class="material-symbols-outlined text-[22px] text-secondary-action" aria-hidden="true">person_add</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Add Loved One</span>
+          </a>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar (Family Role) -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-surface-card border-t border-outline-variant px-gutter-sm py-gutter-sm grid grid-cols-4 gap-gutter-xs z-20">
+      <a href="../family-home/FamilyHomeDashboard.html" class="flex flex-col items-center justify-center gap-1 py-1.5 rounded-md bg-primary-container text-on-primary-container">
+        <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+      </a>
+      <a href="../loved-one-details/LovedOneDetails.html" class="flex flex-col items-center justify-center gap-1 py-1.5 rounded-md text-on-surface-variant hover:bg-surface-container">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">group</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Loved Ones</span>
+      </a>
+      <a href="../alerts-notifications/AlertsAndNotifications.html" class="flex flex-col items-center justify-center gap-1 py-1.5 rounded-md text-on-surface-variant hover:bg-surface-container">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">notifications</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Alerts</span>
+      </a>
+      <a href="../family-profile/FamilyProfileAndSettings.html" class="flex flex-col items-center justify-center gap-1 py-1.5 rounded-md text-on-surface-variant hover:bg-surface-container">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">person</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Profile</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+</body></html>

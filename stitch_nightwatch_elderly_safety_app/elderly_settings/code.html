@@ -1,0 +1,268 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Elderly Settings — NightWatch</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#19324D',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EAF1FF',
+        'on-primary-container': '#001D37',
+        'secondary': '#4C9A91',
+        'on-secondary': '#00201D',
+        'secondary-action': '#0E6A62',
+        'on-secondary-action': '#FFFFFF',
+        'secondary-container': '#E3F3F1',
+        'on-secondary-container': '#003733',
+        'surface': '#F7F8F6',
+        'on-surface': '#24313D',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#24313D',
+        'surface-container': '#EEF1F0',
+        'on-surface-variant': '#58626B',
+        'muted-grey': '#78838C',
+        'outline': '#CBD2D6',
+        'outline-variant': '#E2E6E8',
+        'success': '#3C9B72',
+        'on-success': '#002113',
+        'success-action': '#006C49',
+        'on-success-action': '#FFFFFF',
+        'success-container': '#E6F4EE',
+        'on-success-container': '#003824',
+        'warning': '#E8A23A',
+        'on-warning': '#2A1800',
+        'warning-container': '#FDF3E3',
+        'on-warning-container': '#462B00',
+        'critical': '#D9534F',
+        'on-critical': '#390004',
+        'critical-action': '#AC3231',
+        'on-critical-action': '#FFFFFF',
+        'critical-container': '#FDECEC',
+        'on-critical-container': '#68000B',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '27px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['17px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto bg-surface flex flex-col justify-between pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Header -->
+    <header class="px-gutter-lg pt-gutter-xl pb-gutter-md">
+      <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Settings</h1>
+      <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Manage your profile, privacy, and monitoring</p>
+    </header>
+
+    <!-- Main Content -->
+    <main class="px-gutter-lg flex flex-col gap-gutter-lg">
+
+      <!-- Prominent Pause Monitoring Card -->
+      <article class="bg-surface-card rounded-xl border border-warning/50 p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[26px] text-on-warning-container" aria-hidden="true">pause_circle</span>
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Pause Monitoring</h2>
+          </div>
+          <button id="pause-toggle" type="button" onclick="togglePause()" class="min-h-11 px-gutter-md rounded-md bg-warning-container text-on-warning-container font-label text-label-md">
+            Pause
+          </button>
+        </div>
+        <p id="pause-desc" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-pretty">
+          While paused, NightWatch will not monitor activity or send automatic welfare prompts. Your family will see that monitoring is paused.
+        </p>
+      </article>
+
+      <!-- Account & Preferences -->
+      <section aria-label="Account and preferences" class="bg-surface-card rounded-xl border border-outline-variant divide-y divide-outline-variant shadow-sm">
+        <a href="../elderly-profile-setup/ElderlyProfileSetup.html" class="p-gutter-md flex items-center justify-between min-h-14 hover:bg-surface">
+          <div class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[24px] text-primary" aria-hidden="true">person</span>
+            <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Personal Information</span>
+          </div>
+          <span class="material-symbols-outlined text-[22px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </a>
+
+        <a href="#password" class="p-gutter-md flex items-center justify-between min-h-14 hover:bg-surface">
+          <div class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[24px] text-primary" aria-hidden="true">lock</span>
+            <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Change Password</span>
+          </div>
+          <span class="material-symbols-outlined text-[22px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </a>
+
+        <div class="p-gutter-md flex items-center justify-between min-h-14">
+          <div class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[24px] text-primary" aria-hidden="true">translate</span>
+            <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Preferred Language</span>
+          </div>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">English</span>
+        </div>
+
+        <div class="p-gutter-md flex items-center justify-between min-h-14">
+          <div class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[24px] text-primary" aria-hidden="true">bedtime</span>
+            <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Sleep Schedule</span>
+          </div>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">10 PM – 7:30 AM</span>
+        </div>
+      </section>
+
+      <!-- Safety & Privacy -->
+      <section aria-label="Safety and privacy" class="bg-surface-card rounded-xl border border-outline-variant divide-y divide-outline-variant shadow-sm">
+        <a href="../emergency-sos/EmergencySOS.html" class="p-gutter-md flex items-center justify-between min-h-14 hover:bg-surface">
+          <div class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[24px] text-critical-action" aria-hidden="true">emergency</span>
+            <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Emergency Contacts</span>
+          </div>
+          <span class="material-symbols-outlined text-[22px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </a>
+
+        <a href="../permissions/PermissionsAndPrivacy.html" class="p-gutter-md flex items-center justify-between min-h-14 hover:bg-surface">
+          <div class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[24px] text-secondary-action" aria-hidden="true">sensors</span>
+            <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Monitoring Permissions</span>
+          </div>
+          <span class="material-symbols-outlined text-[22px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </a>
+
+        <a href="../permissions/PermissionsAndPrivacy.html" class="p-gutter-md flex items-center justify-between min-h-14 hover:bg-surface">
+          <div class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[24px] text-secondary-action" aria-hidden="true">verified_user</span>
+            <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Privacy &amp; Consent</span>
+          </div>
+          <span class="material-symbols-outlined text-[22px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </a>
+
+        <div class="p-gutter-md flex items-center justify-between min-h-14">
+          <div class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[24px] text-primary" aria-hidden="true">notifications</span>
+            <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Notification Preferences</span>
+          </div>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Sound + Chime</span>
+        </div>
+
+        <a href="#help" class="p-gutter-md flex items-center justify-between min-h-14 hover:bg-surface">
+          <div class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[24px] text-primary" aria-hidden="true">help</span>
+            <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Help &amp; Support</span>
+          </div>
+          <span class="material-symbols-outlined text-[22px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </a>
+      </section>
+
+      <!-- Logout -->
+      <a href="../login/Login.html" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-14 rounded-xl bg-surface-card border border-outline text-critical-action font-label text-label-lg hover:bg-critical-container">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">logout</span>
+        <span data-design-text-token="label-lg">Log Out</span>
+      </a>
+
+    </main>
+
+    <!-- Bottom Navigation Bar (Elderly Role) -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-surface-card border-t border-outline-variant px-gutter-sm py-gutter-sm grid grid-cols-4 gap-gutter-xs z-20">
+      <a href="../elderly-home/ElderlyHomeDashboard.html" class="flex flex-col items-center justify-center gap-1 py-1.5 rounded-md text-on-surface-variant hover:bg-surface-container">
+        <span class="material-symbols-outlined text-[26px]" aria-hidden="true">home</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Home</span>
+      </a>
+      <a href="../elderly-activity/ActivityAndRoutine.html" class="flex flex-col items-center justify-center gap-1 py-1.5 rounded-md text-on-surface-variant hover:bg-surface-container">
+        <span class="material-symbols-outlined text-[26px]" aria-hidden="true">directions_walk</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Activity</span>
+      </a>
+      <a href="../elderly-family/FamilyConnections.html" class="flex flex-col items-center justify-center gap-1 py-1.5 rounded-md text-on-surface-variant hover:bg-surface-container">
+        <span class="material-symbols-outlined text-[26px]" aria-hidden="true">family_restroom</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Family</span>
+      </a>
+      <a href="../elderly-settings/ElderlySettings.html" class="flex flex-col items-center justify-center gap-1 py-1.5 rounded-md bg-primary-container text-on-primary-container">
+        <span class="material-symbols-outlined text-[26px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">settings</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Settings</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    let isPaused = false;
+    function togglePause() {
+      isPaused = !isPaused;
+      const btn = document.getElementById('pause-toggle');
+      const desc = document.getElementById('pause-desc');
+      if (isPaused) {
+        btn.textContent = 'Resume';
+        btn.className = 'min-h-11 px-gutter-md rounded-md bg-success-action text-on-success-action font-label text-label-md';
+        desc.textContent = 'Monitoring is currently paused. Tap Resume whenever you are ready to turn monitoring back on.';
+      } else {
+        btn.textContent = 'Pause';
+        btn.className = 'min-h-11 px-gutter-md rounded-md bg-warning-container text-on-warning-container font-label text-label-md';
+        desc.textContent = 'While paused, NightWatch will not monitor activity or send automatic welfare prompts. Your family will see that monitoring is paused.';
+      }
+    }
+  </script>
+
+
+</body></html>

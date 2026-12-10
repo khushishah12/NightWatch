@@ -1,0 +1,259 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Permissions and Privacy — NightWatch</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#19324D',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EAF1FF',
+        'on-primary-container': '#001D37',
+        'secondary': '#4C9A91',
+        'on-secondary': '#00201D',
+        'secondary-action': '#0E6A62',
+        'on-secondary-action': '#FFFFFF',
+        'secondary-container': '#E3F3F1',
+        'on-secondary-container': '#003733',
+        'surface': '#F7F8F6',
+        'on-surface': '#24313D',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#24313D',
+        'surface-container': '#EEF1F0',
+        'on-surface-variant': '#58626B',
+        'muted-grey': '#78838C',
+        'outline': '#CBD2D6',
+        'outline-variant': '#E2E6E8',
+        'success': '#3C9B72',
+        'on-success': '#002113',
+        'success-action': '#006C49',
+        'on-success-action': '#FFFFFF',
+        'success-container': '#E6F4EE',
+        'on-success-container': '#003824',
+        'warning': '#E8A23A',
+        'on-warning': '#2A1800',
+        'warning-container': '#FDF3E3',
+        'on-warning-container': '#462B00',
+        'critical': '#D9534F',
+        'on-critical': '#390004',
+        'critical-action': '#AC3231',
+        'on-critical-action': '#FFFFFF',
+        'critical-container': '#FDECEC',
+        'on-critical-container': '#68000B',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '27px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['17px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto bg-surface flex flex-col justify-between px-gutter-lg py-gutter-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Navigation -->
+    <header class="flex items-center justify-between gap-gutter-md pb-gutter-md">
+      <a href="../role-selection/RoleSelection.html" class="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-surface-card border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-md">Back</span>
+      </a>
+      <span data-design-text-token="title-md" class="font-title text-title-md text-primary">Privacy &amp; Permissions</span>
+      <div class="w-16" aria-hidden="true"></div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex flex-col gap-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">How NightWatch protects you</h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-pretty">
+          Review why NightWatch asks for each phone capability. You stay in control.
+        </p>
+      </div>
+
+      <!-- Prominent Privacy Statement -->
+      <div class="rounded-lg bg-secondary-container text-on-secondary-container border border-secondary/30 p-gutter-md flex items-start gap-gutter-sm">
+        <span class="material-symbols-outlined text-[24px] shrink-0 mt-0.5" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified_user</span>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm font-medium text-pretty">
+          Your privacy matters. NightWatch does not use continuous camera recording or microphone recording.
+        </p>
+      </div>
+
+      <!-- Permission Card 1: Physical Activity & Motion Sensors -->
+      <article class="bg-surface-card rounded-lg border border-outline-variant p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+        <div class="flex items-start justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">directions_walk</span>
+            </div>
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Activity &amp; Motion Sensors</h2>
+          </div>
+          <span data-design-text-token="label-sm" class="px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm shrink-0">Needed for monitoring</span>
+        </div>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+          <strong class="text-on-surface font-semibold">Collected:</strong> General movement and phone stillness patterns. <strong class="text-on-surface font-semibold">Why:</strong> Helps notice unusual inactivity so we can send a gentle check-in.
+        </p>
+        <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs">
+          <button type="button" onclick="setPerm(1, true)" id="perm-1-enable" class="min-h-11 rounded-md bg-primary text-on-primary font-label text-label-md">Enable</button>
+          <button type="button" onclick="setPerm(1, false)" id="perm-1-skip" class="min-h-11 rounded-md bg-surface-container text-on-surface-variant font-label text-label-md">Skip</button>
+        </div>
+      </article>
+
+      <!-- Permission Card 2: Notifications -->
+      <article class="bg-surface-card rounded-lg border border-outline-variant p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+        <div class="flex items-start justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">notifications_active</span>
+            </div>
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Notifications</h2>
+          </div>
+          <span data-design-text-token="label-sm" class="px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm shrink-0">Needed for alerts</span>
+        </div>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+          <strong class="text-on-surface font-semibold">Collected:</strong> Delivery status for check-in prompts. <strong class="text-on-surface font-semibold">Why:</strong> Delivers daily check-ins, welfare prompts, and family alerts.
+        </p>
+        <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs">
+          <button type="button" onclick="setPerm(2, true)" id="perm-2-enable" class="min-h-11 rounded-md bg-primary text-on-primary font-label text-label-md">Enable</button>
+          <button type="button" onclick="setPerm(2, false)" id="perm-2-skip" class="min-h-11 rounded-md bg-surface-container text-on-surface-variant font-label text-label-md">Skip</button>
+        </div>
+      </article>
+
+      <!-- Permission Card 3: Background Activity -->
+      <article class="bg-surface-card rounded-lg border border-outline-variant p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+        <div class="flex items-start justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">battery_charging_full</span>
+            </div>
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Background Activity</h2>
+          </div>
+          <span data-design-text-token="label-sm" class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm shrink-0">Recommended</span>
+        </div>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+          <strong class="text-on-surface font-semibold">Collected:</strong> Periodic availability heartbeats where supported. <strong class="text-on-surface font-semibold">Why:</strong> Keeps safety monitoring reliable when the screen is off.
+        </p>
+        <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs">
+          <button type="button" onclick="setPerm(3, true)" id="perm-3-enable" class="min-h-11 rounded-md bg-primary text-on-primary font-label text-label-md">Enable</button>
+          <button type="button" onclick="setPerm(3, false)" id="perm-3-skip" class="min-h-11 rounded-md bg-surface-container text-on-surface-variant font-label text-label-md">Skip</button>
+        </div>
+      </article>
+
+      <!-- Permission Card 4: Emergency Location (Optional) -->
+      <article class="bg-surface-card rounded-lg border border-outline-variant p-gutter-lg shadow-sm flex flex-col gap-gutter-sm">
+        <div class="flex items-start justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-10 h-10 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">location_on</span>
+            </div>
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Emergency Location</h2>
+          </div>
+          <span data-design-text-token="label-sm" class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm shrink-0">Optional</span>
+        </div>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+          <strong class="text-on-surface font-semibold">Collected:</strong> Approximate location only if you trigger Emergency SOS. <strong class="text-on-surface font-semibold">Why:</strong> Helps family find you if you ask for urgent help.
+        </p>
+        <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs">
+          <button type="button" onclick="setPerm(4, true)" id="perm-4-enable" class="min-h-11 rounded-md bg-surface-container text-on-surface font-label text-label-md border border-outline">Enable</button>
+          <button type="button" onclick="setPerm(4, false)" id="perm-4-skip" class="min-h-11 rounded-md bg-primary text-on-primary font-label text-label-md">Skip</button>
+        </div>
+      </article>
+
+      <!-- Consent & Continue -->
+      <div class="flex flex-col gap-gutter-md pt-gutter-sm">
+        <label class="flex items-start gap-gutter-sm cursor-pointer">
+          <input id="privacy-consent" type="checkbox" checked class="mt-0.5 w-5 h-5 rounded-sm border-outline text-primary focus:ring-primary shrink-0">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface text-pretty">
+            I understand how NightWatch uses these permissions and consent to my selected settings.
+          </span>
+        </label>
+
+        <a href="../role-selection/RoleSelection.html" class="w-full inline-flex items-center justify-center min-h-14 px-gutter-xl rounded-md bg-primary text-on-primary font-label text-label-lg shadow-sm hover:opacity-95 transition-colors duration-state-change">
+          <span data-design-text-token="label-lg">Continue</span>
+        </a>
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    function setPerm(id, enabled) {
+      const enBtn = document.getElementById('perm-' + id + '-enable');
+      const skBtn = document.getElementById('perm-' + id + '-skip');
+      if (enabled) {
+        enBtn.className = 'min-h-11 rounded-md bg-primary text-on-primary font-label text-label-md';
+        skBtn.className = 'min-h-11 rounded-md bg-surface-container text-on-surface-variant font-label text-label-md';
+        enBtn.textContent = 'Enabled';
+        skBtn.textContent = 'Skip';
+      } else {
+        enBtn.className = 'min-h-11 rounded-md bg-surface-container text-on-surface font-label text-label-md border border-outline';
+        skBtn.className = 'min-h-11 rounded-md bg-primary text-on-primary font-label text-label-md';
+        enBtn.textContent = 'Enable';
+        skBtn.textContent = 'Skipped';
+      }
+    }
+  </script>
+
+
+</body></html>

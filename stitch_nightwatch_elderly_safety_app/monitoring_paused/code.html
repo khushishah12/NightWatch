@@ -1,0 +1,182 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monitoring Paused — NightWatch</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#19324D',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EAF1FF',
+        'on-primary-container': '#001D37',
+        'secondary': '#4C9A91',
+        'on-secondary': '#00201D',
+        'secondary-action': '#0E6A62',
+        'on-secondary-action': '#FFFFFF',
+        'secondary-container': '#E3F3F1',
+        'on-secondary-container': '#003733',
+        'surface': '#F7F8F6',
+        'on-surface': '#24313D',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#24313D',
+        'surface-container': '#EEF1F0',
+        'on-surface-variant': '#58626B',
+        'muted-grey': '#78838C',
+        'outline': '#CBD2D6',
+        'outline-variant': '#E2E6E8',
+        'success': '#3C9B72',
+        'on-success': '#002113',
+        'success-action': '#006C49',
+        'on-success-action': '#FFFFFF',
+        'success-container': '#E6F4EE',
+        'on-success-container': '#003824',
+        'warning': '#E8A23A',
+        'on-warning': '#2A1800',
+        'warning-container': '#FDF3E3',
+        'on-warning-container': '#462B00',
+        'critical': '#D9534F',
+        'on-critical': '#390004',
+        'critical-action': '#AC3231',
+        'on-critical-action': '#FFFFFF',
+        'critical-container': '#FDECEC',
+        'on-critical-container': '#68000B',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '27px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['17px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto bg-surface flex flex-col justify-between px-gutter-lg py-gutter-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Header -->
+    <header class="flex items-center justify-between gap-gutter-md">
+      <a href="../elderly-home/ElderlyHomeDashboard.html" class="inline-flex items-center gap-gutter-xs min-h-11 px-gutter-md rounded-full bg-surface-card border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-md">Home</span>
+      </a>
+      <span id="pause-pill" data-design-text-token="label-sm" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">
+        <span class="w-2 h-2 rounded-full bg-warning" aria-hidden="true"></span>
+        Paused
+      </span>
+    </header>
+
+    <!-- Main Paused State -->
+    <main class="flex flex-col gap-gutter-lg my-auto py-gutter-lg">
+      <article class="bg-surface-card rounded-xl border border-warning/50 p-gutter-xl shadow-sm flex flex-col items-center text-center gap-gutter-md">
+        <div class="w-20 h-20 rounded-full bg-warning-container text-on-warning-container flex items-center justify-center">
+          <span id="pause-icon" class="material-symbols-outlined text-[42px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">pause_circle</span>
+        </div>
+        <h1 id="pause-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface text-balance">
+          Monitoring is currently paused.
+        </h1>
+        <p id="pause-body" data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-variant text-pretty">
+          NightWatch is not tracking activity or sending welfare prompts right now. Connected family members can see that monitoring is paused.
+        </p>
+      </article>
+
+      <!-- Pause Metadata -->
+      <section class="bg-surface-card rounded-xl border border-outline-variant p-gutter-lg shadow-sm grid grid-cols-2 gap-gutter-md">
+        <div>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Reason</p>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Paused by Arthur Miller</p>
+        </div>
+        <div>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Last Active</p>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">Today, 1:15 PM</p>
+        </div>
+      </section>
+
+      <!-- Resume Action -->
+      <div class="flex flex-col gap-gutter-sm">
+        <button id="resume-btn" type="button" onclick="resumeMonitoring()" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-16 rounded-lg bg-success-action text-on-success-action font-label text-title-lg shadow-sm hover:opacity-95">
+          <span class="material-symbols-outlined text-[26px]" aria-hidden="true">play_circle</span>
+          <span data-design-text-token="title-lg">Resume Monitoring</span>
+        </button>
+
+        <a href="../elderly-settings/ElderlySettings.html" class="w-full inline-flex items-center justify-center min-h-12 rounded-md bg-surface-card border border-outline text-on-surface font-label text-label-md">
+          <span data-design-text-token="label-md">Manage in Settings</span>
+        </a>
+      </div>
+    </main>
+
+    <div class="h-4" aria-hidden="true"></div>
+  </div>
+
+  <script>
+    function resumeMonitoring() {
+      document.getElementById('pause-title').textContent = 'Monitoring is active again!';
+      document.getElementById('pause-body').textContent = 'Your NightWatch safety monitoring has resumed and your family can see you are active.';
+      document.getElementById('pause-icon').textContent = 'check_circle';
+      document.getElementById('pause-pill').className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm';
+      document.getElementById('pause-pill').textContent = 'Active';
+      document.getElementById('resume-btn').classList.add('hidden');
+    }
+  </script>
+
+
+</body></html>
