@@ -7,6 +7,11 @@ abstract final class AppIcons {
   static const IconData back = Icons.arrow_back_rounded;
   static const IconData forward = Icons.arrow_forward_rounded;
   static const IconData chevronRight = Icons.chevron_right_rounded;
+  static const IconData close = Icons.close_rounded;
+  static const IconData add = Icons.add_rounded;
+  static const IconData delete = Icons.delete_outline_rounded;
+  static const IconData tune = Icons.tune_rounded;
+  static const IconData refresh = Icons.refresh_rounded;
 
   // Elderly Bottom Nav
   static const IconData homeOutlined = Icons.home_outlined;
@@ -22,27 +27,48 @@ abstract final class AppIcons {
   static const IconData notificationsOutlined = Icons.notifications_outlined;
   static const IconData notificationsFilled = Icons.notifications_rounded;
   static const IconData notificationsActive = Icons.notifications_active_rounded;
+  static const IconData notificationImportant =
+      Icons.notification_important_rounded;
   static const IconData personOutlined = Icons.person_outline_rounded;
   static const IconData personFilled = Icons.person_rounded;
 
   // Elderly Safety & Actions
   static const IconData checkCircle = Icons.check_circle_rounded;
+  static const IconData radioUnchecked = Icons.radio_button_unchecked_rounded;
   static const IconData verified = Icons.verified_rounded;
   static const IconData verifiedUser = Icons.verified_user_rounded;
   static const IconData schedule = Icons.schedule_rounded;
+  static const IconData timer = Icons.timer_outlined;
   static const IconData thumbUp = Icons.thumb_up_rounded;
   static const IconData emergency = Icons.emergency_rounded;
   static const IconData taskAlt = Icons.task_alt_rounded;
   static const IconData sensors = Icons.sensors_rounded;
+  static const IconData sensorsOff = Icons.sensors_off_rounded;
   static const IconData bedtime = Icons.bedtime_rounded;
+  static const IconData nightsStay = Icons.nights_stay_rounded;
+  static const IconData wavingHand = Icons.waving_hand_rounded;
+  static const IconData supportAgent = Icons.support_agent_rounded;
   static const IconData pauseCircle = Icons.pause_circle_outline_rounded;
   static const IconData playCircle = Icons.play_circle_outline_rounded;
 
   // Family & Caregiver Actions
   static const IconData personAdd = Icons.person_add_rounded;
   static const IconData call = Icons.call_rounded;
+  static const IconData chat = Icons.chat_bubble_outline_rounded;
+  static const IconData pin = Icons.pin_rounded;
+  static const IconData sms = Icons.sms_outlined;
 
-  // Auth & Settings
+  // Permissions, States & Settings
+  static const IconData info = Icons.info_outline_rounded;
+  static const IconData shield = Icons.shield_outlined;
+  static const IconData battery = Icons.battery_charging_full_rounded;
+  static const IconData location = Icons.location_on_outlined;
+  static const IconData camera = Icons.photo_camera_outlined;
+  static const IconData wifiOff = Icons.wifi_off_rounded;
+  static const IconData cloudOff = Icons.cloud_off_rounded;
+  static const IconData errorOutline = Icons.error_outline_rounded;
+  static const IconData cancel = Icons.cancel_outlined;
+  static const IconData inboxEmpty = Icons.inbox_outlined;
   static const IconData visibility = Icons.visibility_outlined;
   static const IconData visibilityOff = Icons.visibility_off_outlined;
   static const IconData lock = Icons.lock_outline_rounded;

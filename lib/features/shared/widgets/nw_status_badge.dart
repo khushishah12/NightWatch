@@ -65,9 +65,13 @@ class NwStatusBadge extends StatelessWidget {
             ),
             const SizedBox(width: 6),
           ],
-          Text(
-            label,
-            style: AppTypography.labelSm.copyWith(color: fg),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.labelSm.copyWith(color: fg),
+            ),
           ),
         ],
       ),

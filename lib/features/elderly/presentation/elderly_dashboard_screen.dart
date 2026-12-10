@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nightwatch/core/constants/app_constants.dart';
 import 'package:nightwatch/core/constants/route_constants.dart';
 import 'package:nightwatch/core/theme/app_colors.dart';
@@ -12,43 +12,24 @@ import 'package:nightwatch/features/shared/widgets/nw_button.dart';
 import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/providers/auth_provider.dart';
 import 'package:nightwatch/providers/settings_provider.dart';
+import 'package:nightwatch/providers/ui_state_provider.dart';
 
-/// Elderly Home Dashboard foundation matching Stitch `elderly_home_dashboard/code.html`.
-class ElderlyDashboardScreen extends ConsumerStatefulWidget {
+/// Elderly Home Dashboard matching Stitch `elderly_home_dashboard/code.html`.
+class ElderlyDashboardScreen extends ConsumerWidget {
   const ElderlyDashboardScreen({super.key});
 
   @override
-  ConsumerState<ElderlyDashboardScreen> createState() =>
-      _ElderlyDashboardScreenState();
-}
-
-class _ElderlyDashboardScreenState
-    extends ConsumerState<ElderlyDashboardScreen> {
-  bool _checkedInRecently = false;
-
-  void _handleCheckInTap() {
-    setState(() => _checkedInRecently = true);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Check-in preview confirmed. Full check-ins arrive in a later phase.'),
-      ),
-    );
-  }
-
-  void _handleSosPreviewTap() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Emergency SOS flow will be enabled in a later phase.'),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
     final settings = ref.watch(appSettingsProvider);
-    final firstName = user?.firstName ?? 'Arthur';
+    final elderlyState = ref.watch(elderlyUiProvider);
+    final firstName = user != null && user.fullName.trim().isNotEmpty
+        ? user.firstName
+        : elderlyState.profileName.split(' ').first;
     final isPaused = settings.monitoringPaused;
+    final familyNames = elderlyState.familyConnections.isEmpty
+        ? 'No family connected yet'
+        : elderlyState.familyConnections.map((c) => c.name).join(', ');
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -125,7 +106,7 @@ class _ElderlyDashboardScreenState
               clipBehavior: Clip.none,
               children: [
                 InkWell(
-                  onTap: () => context.go(RoutePaths.elderlySettings),
+                  onTap: () => context.push(RoutePaths.elderlyWelfareCheck),
                   borderRadius: AppRadii.pillBorderRadius,
                   child: Container(
                     width: 48,
@@ -162,6 +143,11 @@ class _ElderlyDashboardScreenState
 
         // Main Safety Status Card
         NwCard(
+          onTap: () => context.push(
+            isPaused
+                ? RoutePaths.elderlyMonitoringPaused
+                : RoutePaths.elderlyMonitoringStatus,
+          ),
           padding: AppSpacing.cardPaddingLarge,
           borderRadius: AppRadii.xl,
           borderColor: isPaused
@@ -197,8 +183,8 @@ class _ElderlyDashboardScreenState
               const SizedBox(height: AppSpacing.xs),
               Text(
                 isPaused
-                    ? 'You can resume NightWatch anytime in Settings.'
-                    : 'Your NightWatch monitoring is ready.',
+                    ? 'Tap here to review or resume your safety monitoring.'
+                    : 'Your NightWatch monitoring is active.',
                 textAlign: TextAlign.center,
                 style: AppTypography.bodyLg.copyWith(
                   color: AppColors.onSurfaceVariant,
@@ -226,8 +212,8 @@ class _ElderlyDashboardScreenState
                     Flexible(
                       child: Text(
                         isPaused
-                            ? 'Paused by user'
-                            : 'Phase 1 foundation active',
+                            ? 'Paused by $firstName'
+                            : 'Last updated 2 mins ago',
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.labelMd.copyWith(
                           color: AppColors.onSurfaceVariant,
@@ -241,7 +227,7 @@ class _ElderlyDashboardScreenState
           ),
         ),
 
-        if (_checkedInRecently) ...[
+        if (elderlyState.checkedInRecently) ...[
           const SizedBox(height: AppSpacing.md),
           Container(
             padding: const EdgeInsets.all(AppSpacing.md),
@@ -277,13 +263,17 @@ class _ElderlyDashboardScreenState
 
         // Large Quick Actions
         NwButton(
-          label: _checkedInRecently ? 'Checked In — I\'m Okay' : 'I\'m Okay',
+          label: elderlyState.checkedInRecently
+              ? 'Checked In — I\'m Okay'
+              : 'I\'m Okay',
           variant: NwButtonVariant.successAction,
           icon: AppIcons.thumbUp,
           minHeight: AppSizing.elderlyActionMinHeight,
           borderRadius: AppRadii.lg,
           textStyle: AppTypography.titleLg,
-          onPressed: _handleCheckInTap,
+          onPressed: () {
+            ref.read(elderlyUiProvider.notifier).recordCheckIn();
+          },
         ),
         const SizedBox(height: AppSpacing.md),
         NwButton(
@@ -293,7 +283,7 @@ class _ElderlyDashboardScreenState
           minHeight: AppSizing.elderlyActionMinHeight,
           borderRadius: AppRadii.lg,
           textStyle: AppTypography.titleLg,
-          onPressed: _handleSosPreviewTap,
+          onPressed: () => context.push(RoutePaths.elderlySos),
         ),
         const SizedBox(height: AppSpacing.lg),
 
@@ -303,9 +293,8 @@ class _ElderlyDashboardScreenState
           iconBg: AppColors.secondaryContainer,
           iconFg: AppColors.onSecondaryContainer,
           title: 'Today\'s Check-in',
-          subtitle: _checkedInRecently
-              ? 'Just checked in now'
-              : 'Ready when daily check-ins start',
+          subtitle: elderlyState.lastCheckInLabel,
+          onTap: () => context.push(RoutePaths.elderlyDailyCheckIn),
         ),
         const SizedBox(height: AppSpacing.md),
         _OverviewTile(
@@ -313,23 +302,30 @@ class _ElderlyDashboardScreenState
           iconBg: AppColors.primaryContainer,
           iconFg: AppColors.onPrimaryContainer,
           title: 'Monitoring Status',
-          subtitle: isPaused ? 'Paused on this phone' : 'Ready on this phone',
+          subtitle: isPaused ? 'Paused on this phone' : 'Active on this phone',
+          onTap: () => context.push(
+            isPaused
+                ? RoutePaths.elderlyMonitoringPaused
+                : RoutePaths.elderlyMonitoringStatus,
+          ),
         ),
         const SizedBox(height: AppSpacing.md),
-        const _OverviewTile(
+        _OverviewTile(
           icon: AppIcons.lovedOnesFilled,
           iconBg: AppColors.secondaryContainer,
           iconFg: AppColors.onSecondaryContainer,
           title: 'Connected Family',
-          subtitle: 'Manage family connections in Family tab',
+          subtitle: familyNames,
+          onTap: () => context.go(RoutePaths.elderlyFamily),
         ),
         const SizedBox(height: AppSpacing.md),
-        const _OverviewTile(
+        _OverviewTile(
           icon: AppIcons.bedtime,
           iconBg: AppColors.surfaceContainer,
           iconFg: AppColors.onSurfaceVariant,
           title: 'Next Scheduled Check-in',
           subtitle: 'Tonight at 8:00 PM',
+          onTap: () => context.push(RoutePaths.elderlyDailyCheckIn),
         ),
         const SizedBox(height: AppSpacing.lg),
         Padding(
@@ -354,6 +350,7 @@ class _OverviewTile extends StatelessWidget {
     required this.iconFg,
     required this.title,
     required this.subtitle,
+    this.onTap,
   });
 
   final IconData icon;
@@ -361,10 +358,12 @@ class _OverviewTile extends StatelessWidget {
   final Color iconFg;
   final String title;
   final String subtitle;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return NwCard(
+      onTap: onTap,
       child: Row(
         children: [
           Container(
@@ -393,6 +392,12 @@ class _OverviewTile extends StatelessWidget {
               ],
             ),
           ),
+          if (onTap != null)
+            const Icon(
+              AppIcons.chevronRight,
+              size: 22,
+              color: AppColors.onSurfaceVariant,
+            ),
         ],
       ),
     );

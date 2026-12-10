@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nightwatch/core/constants/app_constants.dart';
 import 'package:nightwatch/core/constants/route_constants.dart';
 import 'package:nightwatch/core/theme/app_colors.dart';
@@ -10,22 +10,27 @@ import 'package:nightwatch/core/theme/app_typography.dart';
 import 'package:nightwatch/core/utils/date_time_utils.dart';
 import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_status_badge.dart';
+import 'package:nightwatch/models/ui_models.dart';
 import 'package:nightwatch/providers/auth_provider.dart';
+import 'package:nightwatch/providers/ui_state_provider.dart';
 
-/// Caregiver / Family Home Dashboard foundation matching Stitch `family_home_dashboard/code.html`.
+/// Family Home Dashboard matching Stitch `family_home_dashboard/code.html`.
 class CaregiverDashboardScreen extends ConsumerWidget {
   const CaregiverDashboardScreen({super.key});
 
-  void _showPhaseNotice(BuildContext context, String label) {
+  void _callLovedOne(BuildContext context, LovedOneSummary person) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$label will be connected in a later phase.')),
+      SnackBar(content: Text('Calling ${person.name} (${person.phoneNumber})...')),
     );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
-    final firstName = user?.firstName ?? 'Sarah';
+    final caregiverState = ref.watch(caregiverUiProvider);
+    final firstName = user != null && user.fullName.trim().isNotEmpty
+        ? user.firstName
+        : caregiverState.profileName.split(' ').first;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -118,27 +123,28 @@ class CaregiverDashboardScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
-                Positioned(
-                  top: -4,
-                  right: -4,
-                  child: Container(
-                    constraints: const BoxConstraints(minWidth: 20),
-                    height: 20,
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: const BoxDecoration(
-                      color: AppColors.criticalAction,
-                      borderRadius: AppRadii.pillBorderRadius,
-                    ),
-                    child: Center(
-                      child: Text(
-                        '0',
-                        style: AppTypography.labelSm.copyWith(
-                          color: AppColors.onCriticalAction,
+                if (caregiverState.activeAlertCount > 0)
+                  Positioned(
+                    top: -4,
+                    right: -4,
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 20),
+                      height: 20,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: const BoxDecoration(
+                        color: AppColors.criticalAction,
+                        borderRadius: AppRadii.pillBorderRadius,
+                      ),
+                      child: Center(
+                        child: Text(
+                          '${caregiverState.activeAlertCount}',
+                          style: AppTypography.labelSm.copyWith(
+                            color: AppColors.onCriticalAction,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
               ],
             ),
           ],
@@ -159,7 +165,7 @@ class CaregiverDashboardScreen extends ConsumerWidget {
               ),
             ),
             TextButton.icon(
-              onPressed: () => _showPhaseNotice(context, 'Linking a loved one'),
+              onPressed: () => context.push(RoutePaths.caregiverAddLovedOne),
               icon: const Icon(
                 AppIcons.personAdd,
                 size: 18,
@@ -176,116 +182,23 @@ class CaregiverDashboardScreen extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.sm),
 
-        // Empty / Foundation Loved One Card
-        NwCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryContainer,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: AppColors.outlineVariant),
-                          ),
-                          child: const Icon(
-                            AppIcons.elderlyRole,
-                            color: AppColors.onPrimaryContainer,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'No loved ones linked yet',
-                                style: AppTypography.titleMd.copyWith(
-                                  color: AppColors.onSurface,
-                                ),
-                              ),
-                              Text(
-                                'Family connection setup',
-                                style: AppTypography.bodySm.copyWith(
-                                  color: AppColors.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  const NwStatusBadge(
-                    label: 'Ready',
-                    tone: NwBadgeTone.success,
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppRadii.md),
-                ),
-                child: Text(
-                  'Connect an elderly family member in upcoming phases to view check-ins, device status, and local safety alerts here.',
-                  style: AppTypography.bodySm.copyWith(
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: () =>
-                          context.go(RoutePaths.caregiverLovedOnes),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 44),
-                        textStyle: AppTypography.labelMd,
-                      ),
-                      child: const Text('View Details'),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: FilledButton.tonal(
-                      onPressed: () =>
-                          _showPhaseNotice(context, 'Local call shortcut'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 44),
-                        backgroundColor: AppColors.surfaceContainer,
-                        foregroundColor: AppColors.onSurface,
-                        textStyle: AppTypography.labelMd,
-                      ),
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(AppIcons.call, size: 18),
-                          SizedBox(width: 6),
-                          Text('Call'),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+        for (final person in caregiverState.lovedOnes) ...[
+          _LovedOneDashboardCard(
+            person: person,
+            onPrimaryAction: () {
+              if (person.statusLevel == SafetyStatusLevel.attentionNeeded) {
+                ref.read(caregiverUiProvider.notifier).selectAlert('alert-1');
+                context.push(RoutePaths.caregiverIncidentDetails);
+              } else {
+                ref.read(caregiverUiProvider.notifier).selectLovedOne(person.id);
+                context.push(RoutePaths.caregiverLovedOneDetails);
+              }
+            },
+            onCall: () => _callLovedOne(context, person),
           ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.md),
+        ],
+
         Text(
           AppConstants.activityDisclaimer,
           style: AppTypography.bodySm.copyWith(
@@ -301,33 +214,125 @@ class CaregiverDashboardScreen extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.sm),
         NwCard(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
+          padding: EdgeInsets.zero,
+          child: Column(
             children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: const BoxDecoration(
-                  color: AppColors.success,
-                  shape: BoxShape.circle,
+              InkWell(
+                onTap: () {
+                  ref.read(caregiverUiProvider.notifier).selectAlert('alert-1');
+                  context.push(RoutePaths.caregiverIncidentDetails);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: const BoxDecoration(
+                          color: AppColors.warning,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Welfare prompt unanswered',
+                              style: AppTypography.bodyMd.copyWith(
+                                color: AppColors.onSurface,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            Text(
+                              'Eleanor Vance • 10:35 PM',
+                              style: AppTypography.bodySm.copyWith(
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        AppIcons.chevronRight,
+                        size: 20,
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              const Divider(),
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Row(
                   children: [
-                    Text(
-                      'Caregiver dashboard initialized',
-                      style: AppTypography.bodyMd.copyWith(
-                        color: AppColors.onSurface,
-                        fontWeight: FontWeight.w500,
+                    Container(
+                      width: 10,
+                      height: 10,
+                      decoration: const BoxDecoration(
+                        color: AppColors.success,
+                        shape: BoxShape.circle,
                       ),
                     ),
-                    Text(
-                      'Ready for safety notifications & local demo alerts',
-                      style: AppTypography.bodySm.copyWith(
-                        color: AppColors.onSurfaceVariant,
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Daily check-in completed',
+                            style: AppTypography.bodyMd.copyWith(
+                              color: AppColors.onSurface,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          Text(
+                            'Arthur Miller • 8:15 AM',
+                            style: AppTypography.bodySm.copyWith(
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(),
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 10,
+                      height: 10,
+                      decoration: const BoxDecoration(
+                        color: AppColors.secondary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Incident resolved',
+                            style: AppTypography.bodyMd.copyWith(
+                              color: AppColors.onSurface,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          Text(
+                            'Arthur Miller • Yesterday',
+                            style: AppTypography.bodySm.copyWith(
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -374,7 +379,7 @@ class CaregiverDashboardScreen extends ConsumerWidget {
             Expanded(
               child: NwCard(
                 padding: const EdgeInsets.all(AppSpacing.md),
-                onTap: () => _showPhaseNotice(context, 'Add Loved One'),
+                onTap: () => context.push(RoutePaths.caregiverAddLovedOne),
                 child: Row(
                   children: [
                     const Icon(
@@ -398,6 +403,189 @@ class CaregiverDashboardScreen extends ConsumerWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+class _LovedOneDashboardCard extends StatelessWidget {
+  const _LovedOneDashboardCard({
+    required this.person,
+    required this.onPrimaryAction,
+    required this.onCall,
+  });
+
+  final LovedOneSummary person;
+  final VoidCallback onPrimaryAction;
+  final VoidCallback onCall;
+
+  @override
+  Widget build(BuildContext context) {
+    final isAttention =
+        person.statusLevel == SafetyStatusLevel.attentionNeeded;
+
+    return NwCard(
+      borderColor: isAttention
+          ? AppColors.warning.withValues(alpha: 0.5)
+          : AppColors.outlineVariant,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircleAvatar(
+                      radius: 24,
+                      backgroundColor: isAttention
+                          ? AppColors.warningContainer
+                          : AppColors.primaryContainer,
+                      child: Text(
+                        person.initials,
+                        style: AppTypography.titleMd.copyWith(
+                          color: isAttention
+                              ? AppColors.onWarningContainer
+                              : AppColors.onPrimaryContainer,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            person.name,
+                            style: AppTypography.titleMd.copyWith(
+                              color: AppColors.onSurface,
+                            ),
+                          ),
+                          Text(
+                            person.relationship,
+                            style: AppTypography.bodySm.copyWith(
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                NwStatusBadge(
+                  label: person.statusLabel,
+                  tone: isAttention ? NwBadgeTone.warning : NwBadgeTone.success,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadii.md),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Last check-in',
+                        style: AppTypography.labelSm.copyWith(
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                      Text(
+                        person.lastCheckIn,
+                        style: AppTypography.bodySm.copyWith(
+                          color: AppColors.onSurface,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Monitoring',
+                        style: AppTypography.labelSm.copyWith(
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                      Text(
+                        person.monitoringStatus,
+                        style: AppTypography.bodySm.copyWith(
+                          color: AppColors.onSurface,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton(
+                  onPressed: onPrimaryAction,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: AppRadii.buttonBorderRadius,
+                    ),
+                    textStyle: AppTypography.labelMd,
+                  ),
+                  child: Text(isAttention ? 'Review Alert' : 'View Details'),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: FilledButton.tonal(
+                  onPressed: onCall,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    backgroundColor: isAttention
+                        ? AppColors.secondaryAction
+                        : AppColors.surfaceContainer,
+                    foregroundColor: isAttention
+                        ? AppColors.onSecondaryAction
+                        : AppColors.onSurface,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: AppRadii.buttonBorderRadius,
+                    ),
+                    textStyle: AppTypography.labelMd,
+                  ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(AppIcons.call, size: 18),
+                      SizedBox(width: 6),
+                      Text('Call'),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

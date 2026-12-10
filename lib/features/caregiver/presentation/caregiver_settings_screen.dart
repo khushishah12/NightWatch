@@ -1,32 +1,76 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nightwatch/core/constants/route_constants.dart';
 import 'package:nightwatch/core/theme/app_colors.dart';
 import 'package:nightwatch/core/theme/app_icons.dart';
 import 'package:nightwatch/core/theme/app_spacing.dart';
 import 'package:nightwatch/core/theme/app_typography.dart';
 import 'package:nightwatch/features/shared/widgets/nw_card.dart';
+import 'package:nightwatch/features/shared/widgets/nw_confirmation_dialog.dart';
 import 'package:nightwatch/providers/auth_provider.dart';
 import 'package:nightwatch/providers/role_provider.dart';
-import 'package:nightwatch/providers/settings_provider.dart';
+import 'package:nightwatch/providers/ui_state_provider.dart';
 
 /// Family Profile & Settings screen matching Stitch `family_profile_and_settings/code.html`.
 class CaregiverSettingsScreen extends ConsumerWidget {
   const CaregiverSettingsScreen({super.key});
 
-  void _showPhaseNotice(BuildContext context, String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$feature will be configured in a later phase.')),
+  Future<void> _showHelpDialog(BuildContext context) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: AppColors.surfaceCard,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadii.xl),
+          ),
+          title: Text(
+            'Family Caregiver Support',
+            style: AppTypography.titleLg.copyWith(color: AppColors.onSurface),
+          ),
+          content: Text(
+            'NightWatch keeps you updated on your loved ones\' check-ins and alerts. Remember that smartphone activity cues are informational and not medical measurements.',
+            style: AppTypography.bodyMd.copyWith(
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Close'),
+            ),
+          ],
+        );
+      },
     );
+  }
+
+  Future<void> _confirmLogOut(BuildContext context, WidgetRef ref) async {
+    final confirmed = await NwConfirmationDialog.show(
+      context,
+      title: 'Log out of NightWatch?',
+      message:
+          'You will stop receiving caregiver updates on this device until you sign back in.',
+      confirmLabel: 'Yes, Log Out',
+      isDestructive: true,
+    );
+    if (!context.mounted || !confirmed) return;
+    await ref.read(selectedRoleProvider.notifier).clearRole();
+    await ref.read(authProvider.notifier).signOut();
+    if (!context.mounted) return;
+    context.go(RoutePaths.login);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
-    final settings = ref.watch(appSettingsProvider);
-    final fullName = user?.fullName ?? 'Sarah Miller';
-    final phone = user?.phoneNumber ?? '(555) 842-1930';
+    final caregiverState = ref.watch(caregiverUiProvider);
+    final fullName = user != null && user.fullName.trim().isNotEmpty
+        ? caregiverState.profileName
+        : caregiverState.profileName;
+    final phone = caregiverState.phoneNumber;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -87,7 +131,8 @@ class CaregiverSettingsScreen extends ConsumerWidget {
                 ),
               ),
               TextButton(
-                onPressed: () => _showPhaseNotice(context, 'Profile editing'),
+                onPressed: () =>
+                    context.push(RoutePaths.caregiverProfileSetup),
                 child: Text(
                   'Edit',
                   style: AppTypography.labelMd.copyWith(
@@ -117,20 +162,23 @@ class CaregiverSettingsScreen extends ConsumerWidget {
                 icon: AppIcons.notificationsActive,
                 iconColor: AppColors.primary,
                 title: 'Notification Preferences',
-                trailingText: settings.soundAlertsEnabled ? 'On' : 'Muted',
-                onTap: () {
-                  ref
-                      .read(appSettingsProvider.notifier)
-                      .setSoundAlertsEnabled(!settings.soundAlertsEnabled);
-                },
+                onTap: () =>
+                    context.push(RoutePaths.caregiverNotificationSettings),
               ),
               const Divider(),
               _CaregiverSettingRow(
                 icon: AppIcons.personAdd,
                 iconColor: AppColors.secondaryAction,
                 title: 'Add / Link Loved One',
+                onTap: () => context.push(RoutePaths.caregiverAddLovedOne),
+              ),
+              const Divider(),
+              _CaregiverSettingRow(
+                icon: AppIcons.schedule,
+                iconColor: AppColors.secondaryAction,
+                title: 'Connection Request Status',
                 onTap: () =>
-                    _showPhaseNotice(context, 'Add / Link Loved One'),
+                    context.push(RoutePaths.caregiverConnectionStatus),
               ),
             ],
           ),
@@ -147,8 +195,14 @@ class CaregiverSettingsScreen extends ConsumerWidget {
                 icon: AppIcons.verifiedUser,
                 iconColor: AppColors.secondaryAction,
                 title: 'Privacy & Permissions',
-                onTap: () =>
-                    _showPhaseNotice(context, 'Privacy & Permissions'),
+                onTap: () => context.push(RoutePaths.permissions),
+              ),
+              const Divider(),
+              _CaregiverSettingRow(
+                icon: AppIcons.wifiOff,
+                iconColor: AppColors.onSurfaceVariant,
+                title: 'Offline & Unavailable States',
+                onTap: () => context.push(RoutePaths.offlineStatus),
               ),
               const Divider(),
               _CaregiverSettingRow(
@@ -166,14 +220,14 @@ class CaregiverSettingsScreen extends ConsumerWidget {
                 icon: AppIcons.lock,
                 iconColor: AppColors.primary,
                 title: 'Account Security',
-                onTap: () => _showPhaseNotice(context, 'Account Security'),
+                onTap: () => context.push(RoutePaths.forgotPassword),
               ),
               const Divider(),
               _CaregiverSettingRow(
                 icon: AppIcons.help,
                 iconColor: AppColors.primary,
                 title: 'Help & Support',
-                onTap: () => _showPhaseNotice(context, 'Help & Support'),
+                onTap: () => _showHelpDialog(context),
               ),
             ],
           ),
@@ -182,12 +236,7 @@ class CaregiverSettingsScreen extends ConsumerWidget {
 
         // Log Out
         OutlinedButton(
-          onPressed: () async {
-            await ref.read(selectedRoleProvider.notifier).clearRole();
-            await ref.read(authProvider.notifier).signOut();
-            if (!context.mounted) return;
-            context.go(RoutePaths.login);
-          },
+          onPressed: () => _confirmLogOut(context, ref),
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(double.infinity, 48),
             backgroundColor: AppColors.surfaceCard,
@@ -225,14 +274,12 @@ class _CaregiverSettingRow extends StatelessWidget {
     required this.icon,
     required this.iconColor,
     required this.title,
-    this.trailingText,
     this.onTap,
   });
 
   final IconData icon;
   final Color iconColor;
   final String title;
-  final String? trailingText;
   final VoidCallback? onTap;
 
   @override
@@ -260,15 +307,6 @@ class _CaregiverSettingRow extends StatelessWidget {
                   ),
                 ),
               ),
-              if (trailingText != null) ...[
-                Text(
-                  trailingText!,
-                  style: AppTypography.bodySm.copyWith(
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-              ],
               const Icon(
                 AppIcons.chevronRight,
                 size: 20,

@@ -1,0 +1,469 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nightwatch/core/constants/route_constants.dart';
+import 'package:nightwatch/core/theme/app_colors.dart';
+import 'package:nightwatch/core/theme/app_icons.dart';
+import 'package:nightwatch/core/theme/app_spacing.dart';
+import 'package:nightwatch/core/theme/app_typography.dart';
+import 'package:nightwatch/features/shared/widgets/nw_card.dart';
+import 'package:nightwatch/features/shared/widgets/nw_status_badge.dart';
+import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
+import 'package:nightwatch/models/ui_models.dart';
+import 'package:nightwatch/providers/ui_state_provider.dart';
+
+/// Loved One Details screen matching Stitch `loved_one_details/code.html`.
+class LovedOneDetailsScreen extends ConsumerStatefulWidget {
+  const LovedOneDetailsScreen({super.key});
+
+  @override
+  ConsumerState<LovedOneDetailsScreen> createState() =>
+      _LovedOneDetailsScreenState();
+}
+
+class _LovedOneDetailsScreenState extends ConsumerState<LovedOneDetailsScreen> {
+  String? _actionMessage;
+
+  @override
+  Widget build(BuildContext context) {
+    final caregiverState = ref.watch(caregiverUiProvider);
+    final person = caregiverState.selectedLovedOne;
+    final firstName = person.name.split(' ').first;
+    final isAttention =
+        person.statusLevel == SafetyStatusLevel.attentionNeeded;
+    final personAlerts = caregiverState.alerts
+        .where((a) => a.lovedOneId == person.id)
+        .take(2)
+        .toList();
+
+    return Scaffold(
+      backgroundColor: AppColors.surface,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppSizing.maxPhoneContentWidth,
+            ),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.pageMargin,
+                    AppSpacing.xl,
+                    AppSpacing.pageMargin,
+                    AppSpacing.sm,
+                  ),
+                  child: NwTopBar(
+                    onBack: () {
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go(RoutePaths.caregiverDashboard);
+                      }
+                    },
+                    trailing: Text(
+                      'Updated 2 mins ago',
+                      style: AppTypography.labelSm.copyWith(
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: AppSpacing.pagePadding,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Identity Header
+                        Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 32,
+                              backgroundColor: isAttention
+                                  ? AppColors.warningContainer
+                                  : AppColors.primaryContainer,
+                              child: Text(
+                                person.initials,
+                                style: AppTypography.headlineMd.copyWith(
+                                  color: isAttention
+                                      ? AppColors.onWarningContainer
+                                      : AppColors.onPrimaryContainer,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    person.name,
+                                    style: AppTypography.headlineMd.copyWith(
+                                      color: AppColors.onSurface,
+                                    ),
+                                  ),
+                                  const SizedBox(height: AppSpacing.xs),
+                                  Wrap(
+                                    spacing: AppSpacing.sm,
+                                    runSpacing: AppSpacing.xs,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      Text(
+                                        person.relationship,
+                                        style: AppTypography.bodySm.copyWith(
+                                          color: AppColors.onSurfaceVariant,
+                                        ),
+                                      ),
+                                      NwStatusBadge(
+                                        label: person.statusLabel,
+                                        tone: isAttention
+                                            ? NwBadgeTone.warning
+                                            : NwBadgeTone.success,
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+
+                        // Main Safety Status Grid
+                        NwCard(
+                          borderRadius: AppRadii.xl,
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _MetricBlock(
+                                      label: 'Monitoring',
+                                      value: person.monitoringStatus,
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.md),
+                                  Expanded(
+                                    child: _MetricBlock(
+                                      label: 'Last Check-in',
+                                      value: person.lastCheckIn,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: InkWell(
+                                      onTap: () => context.push(
+                                        RoutePaths.offlineStatus,
+                                      ),
+                                      child: _MetricBlock(
+                                        label: 'Device Connectivity',
+                                        value: person.deviceConnectivity,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.md),
+                                  Expanded(
+                                    child: _MetricBlock(
+                                      label: 'Next Check-in',
+                                      value: person.nextCheckIn,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+
+                        // Prominent Action Buttons
+                        Row(
+                          children: [
+                            Expanded(
+                              child: FilledButton.icon(
+                                onPressed: () {
+                                  setState(() {
+                                    _actionMessage =
+                                        'Connecting call with ${person.name}...';
+                                  });
+                                },
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size(0, 48),
+                                  shape: const RoundedRectangleBorder(
+                                    borderRadius: AppRadii.buttonBorderRadius,
+                                  ),
+                                  textStyle: AppTypography.labelMd,
+                                ),
+                                icon: const Icon(AppIcons.call, size: 20),
+                                label: Text('Call $firstName'),
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: FilledButton.icon(
+                                onPressed: () {
+                                  setState(() {
+                                    _actionMessage =
+                                        'Opening message to ${person.name}...';
+                                  });
+                                },
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size(0, 48),
+                                  backgroundColor: AppColors.secondaryAction,
+                                  foregroundColor: AppColors.onSecondaryAction,
+                                  shape: const RoundedRectangleBorder(
+                                    borderRadius: AppRadii.buttonBorderRadius,
+                                  ),
+                                  textStyle: AppTypography.labelMd,
+                                ),
+                                icon: const Icon(AppIcons.chat, size: 20),
+                                label: const Text('Send Message'),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_actionMessage != null) ...[
+                          const SizedBox(height: AppSpacing.sm),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(AppSpacing.sm),
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryContainer,
+                              borderRadius: BorderRadius.circular(AppRadii.md),
+                            ),
+                            child: Text(
+                              _actionMessage!,
+                              textAlign: TextAlign.center,
+                              style: AppTypography.bodySm.copyWith(
+                                color: AppColors.onPrimaryContainer,
+                              ),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: AppSpacing.lg),
+
+                        // Activity Overview
+                        NwCard(
+                          borderRadius: AppRadii.xl,
+                          child: Column(
+                            children: [
+                              SizedBox(
+                                width: double.infinity,
+                                child: Wrap(
+                                  alignment: WrapAlignment.spaceBetween,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: AppSpacing.sm,
+                                  children: [
+                                    Text(
+                                      'Activity Overview',
+                                      style: AppTypography.titleMd.copyWith(
+                                        color: AppColors.onSurface,
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: () => context.push(
+                                        RoutePaths.caregiverActivityHistory,
+                                      ),
+                                      child: Text(
+                                        'Full History',
+                                        style: AppTypography.labelMd.copyWith(
+                                          color: AppColors.secondaryAction,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _ActivityBox(
+                                      label: 'Movement',
+                                      value: person.movementLabel,
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Expanded(
+                                    child: _ActivityBox(
+                                      label: 'Active',
+                                      value: person.activeDuration,
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Expanded(
+                                    child: _ActivityBox(
+                                      label: 'Rest',
+                                      value: person.restDuration,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+
+                        // Recent Incidents
+                        NwCard(
+                          borderRadius: AppRadii.xl,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(
+                                width: double.infinity,
+                                child: Wrap(
+                                  alignment: WrapAlignment.spaceBetween,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: AppSpacing.sm,
+                                  children: [
+                                    Text(
+                                      'Recent Incidents',
+                                      style: AppTypography.titleMd.copyWith(
+                                        color: AppColors.onSurface,
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: () =>
+                                          context.go(RoutePaths.caregiverAlerts),
+                                      child: Text(
+                                        'View All',
+                                        style: AppTypography.labelMd.copyWith(
+                                          color: AppColors.secondaryAction,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              for (var i = 0; i < personAlerts.length; i++) ...[
+                                if (i > 0) const Divider(),
+                                InkWell(
+                                  onTap: () {
+                                    ref
+                                        .read(caregiverUiProvider.notifier)
+                                        .selectAlert(personAlerts[i].id);
+                                    context.push(
+                                      RoutePaths.caregiverIncidentDetails,
+                                    );
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: AppSpacing.sm,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                personAlerts[i].title,
+                                                style: AppTypography.bodyMd
+                                                    .copyWith(
+                                                      color:
+                                                          AppColors.onSurface,
+                                                    ),
+                                              ),
+                                              Text(
+                                                '${personAlerts[i].badgeLabel} • ${personAlerts[i].timestampLabel}',
+                                                style: AppTypography.bodySm
+                                                    .copyWith(
+                                                      color: AppColors
+                                                          .onSurfaceVariant,
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const Icon(
+                                          AppIcons.chevronRight,
+                                          size: 20,
+                                          color: AppColors.onSurfaceVariant,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MetricBlock extends StatelessWidget {
+  const _MetricBlock({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: AppTypography.labelSm.copyWith(
+            color: AppColors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: AppTypography.bodyMd.copyWith(color: AppColors.onSurface),
+        ),
+      ],
+    );
+  }
+}
+
+class _ActivityBox extends StatelessWidget {
+  const _ActivityBox({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.md),
+      ),
+      child: Column(
+        children: [
+          Text(
+            label,
+            style: AppTypography.labelSm.copyWith(
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: AppTypography.bodyMd.copyWith(color: AppColors.onSurface),
+          ),
+        ],
+      ),
+    );
+  }
+}

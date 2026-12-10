@@ -2,18 +2,38 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nightwatch/core/constants/route_constants.dart';
-import 'package:nightwatch/core/theme/app_icons.dart';
+import 'package:nightwatch/features/authentication/presentation/forgot_password_screen.dart';
 import 'package:nightwatch/features/authentication/presentation/login_screen.dart';
 import 'package:nightwatch/features/authentication/presentation/registration_screen.dart';
+import 'package:nightwatch/features/caregiver/presentation/activity_history_screen.dart';
+import 'package:nightwatch/features/caregiver/presentation/add_loved_one_screen.dart';
+import 'package:nightwatch/features/caregiver/presentation/alerts_and_notifications_screen.dart';
 import 'package:nightwatch/features/caregiver/presentation/caregiver_dashboard_screen.dart';
 import 'package:nightwatch/features/caregiver/presentation/caregiver_settings_screen.dart';
+import 'package:nightwatch/features/caregiver/presentation/connection_status_screen.dart';
+import 'package:nightwatch/features/caregiver/presentation/family_notification_settings_screen.dart';
+import 'package:nightwatch/features/caregiver/presentation/family_profile_setup_screen.dart';
+import 'package:nightwatch/features/caregiver/presentation/incident_details_screen.dart';
+import 'package:nightwatch/features/caregiver/presentation/loved_one_details_screen.dart';
+import 'package:nightwatch/features/caregiver/presentation/loved_ones_list_screen.dart';
+import 'package:nightwatch/features/elderly/presentation/connection_request_approval_screen.dart';
+import 'package:nightwatch/features/elderly/presentation/daily_check_in_screen.dart';
+import 'package:nightwatch/features/elderly/presentation/elderly_activity_screen.dart';
 import 'package:nightwatch/features/elderly/presentation/elderly_dashboard_screen.dart';
+import 'package:nightwatch/features/elderly/presentation/elderly_monitoring_paused_screen.dart';
+import 'package:nightwatch/features/elderly/presentation/elderly_monitoring_status_screen.dart';
+import 'package:nightwatch/features/elderly/presentation/elderly_profile_setup_screen.dart';
 import 'package:nightwatch/features/elderly/presentation/elderly_settings_screen.dart';
+import 'package:nightwatch/features/elderly/presentation/emergency_contacts_screen.dart';
+import 'package:nightwatch/features/elderly/presentation/emergency_sos_screen.dart';
+import 'package:nightwatch/features/elderly/presentation/family_connections_screen.dart';
+import 'package:nightwatch/features/elderly/presentation/welfare_check_prompt_screen.dart';
 import 'package:nightwatch/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:nightwatch/features/onboarding/presentation/permissions_privacy_screen.dart';
 import 'package:nightwatch/features/onboarding/presentation/splash_screen.dart';
 import 'package:nightwatch/features/role_selection/presentation/role_selection_screen.dart';
+import 'package:nightwatch/features/shared/presentation/connectivity_status_screen.dart';
 import 'package:nightwatch/features/shared/widgets/nw_bottom_nav_shell.dart';
-import 'package:nightwatch/features/shared/widgets/nw_placeholder_view.dart';
 import 'package:nightwatch/models/user_role.dart';
 import 'package:nightwatch/providers/auth_provider.dart';
 import 'package:nightwatch/providers/role_provider.dart';
@@ -47,6 +67,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         RoutePaths.onboarding,
         RoutePaths.login,
         RoutePaths.register,
+        RoutePaths.forgotPassword,
       };
 
       if (location == RoutePaths.splash) {
@@ -71,12 +92,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return RoutePaths.roleSelection;
       }
 
+      // Allow permissions & forgotPassword while authenticated.
+      if (location == RoutePaths.permissions ||
+          location == RoutePaths.forgotPassword ||
+          location == RoutePaths.offlineStatus) {
+        return null;
+      }
+
       // Enforce role selection before entering role-scoped routes.
       if (role == null && location != RoutePaths.roleSelection) {
         return RoutePaths.roleSelection;
       }
 
-      // Prevent crossing into the wrong role's subtree.
+      // Strictly prevent elderly users from entering caregiver-only routes
+      // and caregivers from entering elderly-only sensor/control routes.
       if (role == UserRole.elderly && location.startsWith('/caregiver')) {
         return RoutePaths.elderlyDashboard;
       }
@@ -108,9 +137,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const RegistrationScreen(),
       ),
       GoRoute(
+        path: RoutePaths.forgotPassword,
+        name: RouteNames.forgotPassword,
+        builder: (context, state) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.permissions,
+        name: RouteNames.permissions,
+        builder: (context, state) => const PermissionsPrivacyScreen(),
+      ),
+      GoRoute(
         path: RoutePaths.roleSelection,
         name: RouteNames.roleSelection,
         builder: (context, state) => const RoleSelectionScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.offlineStatus,
+        name: RouteNames.offlineStatus,
+        builder: (context, state) => const ConnectivityStatusScreen(),
       ),
       GoRoute(
         path: RoutePaths.settings,
@@ -118,7 +162,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SplashScreen(),
       ),
 
-      // Elderly role shell
+      // Elderly role bottom navigation shell
       ShellRoute(
         builder: (context, state, child) {
           return NwBottomNavShell(
@@ -136,24 +180,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: RoutePaths.elderlyActivity,
             name: RouteNames.elderlyActivity,
-            builder: (context, state) => const NwPlaceholderView(
-              title: 'Your Daily Routine',
-              subtitle: 'Movement patterns and check-in history',
-              icon: AppIcons.activity,
-              description:
-                  'Smartphone activity summaries and daily check-in history will be implemented in the upcoming monitoring phase.',
-            ),
+            builder: (context, state) => const ElderlyActivityScreen(),
           ),
           GoRoute(
             path: RoutePaths.elderlyFamily,
             name: RouteNames.elderlyFamily,
-            builder: (context, state) => const NwPlaceholderView(
-              title: 'Your Family',
-              subtitle: 'People approved to stay informed',
-              icon: AppIcons.familyRestroom,
-              description:
-                  'Family connection codes, approval requests, and trusted caregiver contacts will be enabled in a later phase.',
-            ),
+            builder: (context, state) => const FamilyConnectionsScreen(),
           ),
           GoRoute(
             path: RoutePaths.elderlySettings,
@@ -163,7 +195,49 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ],
       ),
 
-      // Caregiver / Family role shell
+      // Elderly full-screen flows
+      GoRoute(
+        path: RoutePaths.elderlyProfileSetup,
+        name: RouteNames.elderlyProfileSetup,
+        builder: (context, state) => const ElderlyProfileSetupScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.elderlyDailyCheckIn,
+        name: RouteNames.elderlyDailyCheckIn,
+        builder: (context, state) => const DailyCheckInScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.elderlyWelfareCheck,
+        name: RouteNames.elderlyWelfareCheck,
+        builder: (context, state) => const WelfareCheckPromptScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.elderlySos,
+        name: RouteNames.elderlySos,
+        builder: (context, state) => const EmergencySosScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.elderlyEmergencyContacts,
+        name: RouteNames.elderlyEmergencyContacts,
+        builder: (context, state) => const EmergencyContactsScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.elderlyConnectionApproval,
+        name: RouteNames.elderlyConnectionApproval,
+        builder: (context, state) => const ConnectionRequestApprovalScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.elderlyMonitoringStatus,
+        name: RouteNames.elderlyMonitoringStatus,
+        builder: (context, state) => const ElderlyMonitoringStatusScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.elderlyMonitoringPaused,
+        name: RouteNames.elderlyMonitoringPaused,
+        builder: (context, state) => const ElderlyMonitoringPausedScreen(),
+      ),
+
+      // Caregiver / Family role bottom navigation shell
       ShellRoute(
         builder: (context, state, child) {
           return NwBottomNavShell(
@@ -181,24 +255,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: RoutePaths.caregiverLovedOnes,
             name: RouteNames.caregiverLovedOnes,
-            builder: (context, state) => const NwPlaceholderView(
-              title: 'Loved Ones',
-              subtitle: 'Connected elderly family members',
-              icon: AppIcons.lovedOnesFilled,
-              description:
-                  'Detailed status cards, routine summaries, and linking workflows will be implemented in a later phase.',
-            ),
+            builder: (context, state) => const LovedOnesListScreen(),
           ),
           GoRoute(
             path: RoutePaths.caregiverAlerts,
             name: RouteNames.caregiverAlerts,
-            builder: (context, state) => const NwPlaceholderView(
-              title: 'Alerts & Notifications',
-              subtitle: 'Safety events and welfare check updates',
-              icon: AppIcons.notificationsActive,
-              description:
-                  'Local demo alert delivery and chronological incident timelines will be implemented in a later phase.',
-            ),
+            builder: (context, state) => const AlertsAndNotificationsScreen(),
           ),
           GoRoute(
             path: RoutePaths.caregiverSettings,
@@ -206,6 +268,44 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const CaregiverSettingsScreen(),
           ),
         ],
+      ),
+
+      // Caregiver / Family full-screen flows
+      GoRoute(
+        path: RoutePaths.caregiverProfileSetup,
+        name: RouteNames.caregiverProfileSetup,
+        builder: (context, state) => const FamilyProfileSetupScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.caregiverAddLovedOne,
+        name: RouteNames.caregiverAddLovedOne,
+        builder: (context, state) => const AddLovedOneScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.caregiverConnectionStatus,
+        name: RouteNames.caregiverConnectionStatus,
+        builder: (context, state) => const ConnectionStatusScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.caregiverLovedOneDetails,
+        name: RouteNames.caregiverLovedOneDetails,
+        builder: (context, state) => const LovedOneDetailsScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.caregiverActivityHistory,
+        name: RouteNames.caregiverActivityHistory,
+        builder: (context, state) => const ActivityHistoryScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.caregiverIncidentDetails,
+        name: RouteNames.caregiverIncidentDetails,
+        builder: (context, state) => const IncidentDetailsScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.caregiverNotificationSettings,
+        name: RouteNames.caregiverNotificationSettings,
+        builder: (context, state) =>
+            const FamilyNotificationSettingsScreen(),
       ),
     ],
   );

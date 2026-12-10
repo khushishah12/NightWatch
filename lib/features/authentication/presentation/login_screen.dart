@@ -28,7 +28,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passwordController = TextEditingController();
 
   bool _rememberMe = true;
-  bool _showResetNote = false;
 
   @override
   void initState() {
@@ -177,9 +176,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       ),
                                     ),
                                     TextButton(
-                                      onPressed: () {
-                                        setState(() => _showResetNote = true);
-                                      },
+                                      onPressed: () =>
+                                          context.push(RoutePaths.forgotPassword),
                                       child: Text(
                                         'Forgot password?',
                                         style: AppTypography.labelMd.copyWith(
@@ -189,28 +187,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     ),
                                   ],
                                 ),
-                                if (_showResetNote) ...[
-                                  const SizedBox(height: AppSpacing.sm),
-                                  Container(
-                                    width: double.infinity,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: AppSpacing.md,
-                                      vertical: AppSpacing.sm,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primaryContainer,
-                                      borderRadius: BorderRadius.circular(
-                                        AppRadii.md,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      'We\'ll send a verification code to your phone number to reset your password.',
-                                      style: AppTypography.bodySm.copyWith(
-                                        color: AppColors.onPrimaryContainer,
-                                      ),
-                                    ),
-                                  ),
-                                ],
                                 if (authState.errorMessage != null) ...[
                                   const SizedBox(height: AppSpacing.sm),
                                   Container(

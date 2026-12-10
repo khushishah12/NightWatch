@@ -63,7 +63,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
           password: _passwordController.text,
         );
     if (!mounted || !success) return;
-    context.go(RoutePaths.roleSelection);
+    context.go(RoutePaths.permissions);
   }
 
   @override

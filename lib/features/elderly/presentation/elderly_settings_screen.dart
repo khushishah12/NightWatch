@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nightwatch/core/constants/route_constants.dart';
 import 'package:nightwatch/core/theme/app_colors.dart';
 import 'package:nightwatch/core/theme/app_icons.dart';
@@ -8,6 +8,7 @@ import 'package:nightwatch/core/theme/app_spacing.dart';
 import 'package:nightwatch/core/theme/app_typography.dart';
 import 'package:nightwatch/core/utils/date_time_utils.dart';
 import 'package:nightwatch/features/shared/widgets/nw_card.dart';
+import 'package:nightwatch/features/shared/widgets/nw_confirmation_dialog.dart';
 import 'package:nightwatch/providers/auth_provider.dart';
 import 'package:nightwatch/providers/role_provider.dart';
 import 'package:nightwatch/providers/settings_provider.dart';
@@ -16,10 +17,92 @@ import 'package:nightwatch/providers/settings_provider.dart';
 class ElderlySettingsScreen extends ConsumerWidget {
   const ElderlySettingsScreen({super.key});
 
-  void _showPhaseNotice(BuildContext context, String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$feature will be configured in a later phase.')),
+  Future<void> _pickLanguage(BuildContext context, WidgetRef ref) async {
+    final languages = ['English', 'Spanish', 'French'];
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.surfaceCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.xl)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: AppSpacing.pagePadding,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Preferred Language',
+                  style: AppTypography.titleLg.copyWith(
+                    color: AppColors.onSurface,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                for (final lang in languages)
+                  ListTile(
+                    title: Text(lang, style: AppTypography.bodyLg),
+                    onTap: () => Navigator.of(sheetContext).pop(lang),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
+    if (chosen != null) {
+      await ref
+          .read(appSettingsProvider.notifier)
+          .setPreferredLanguage(chosen);
+    }
+  }
+
+  Future<void> _showHelpDialog(BuildContext context) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: AppColors.surfaceCard,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadii.xl),
+          ),
+          title: Text(
+            'NightWatch Help & Support',
+            style: AppTypography.titleLg.copyWith(color: AppColors.onSurface),
+          ),
+          content: Text(
+            'Need help using NightWatch? Tap "I\'m Okay" on your Home screen to check in anytime, or tap "Emergency SOS" to alert your trusted family contacts immediately.',
+            style: AppTypography.bodyMd.copyWith(
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Close'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _confirmLogOut(BuildContext context, WidgetRef ref) async {
+    final confirmed = await NwConfirmationDialog.show(
+      context,
+      title: 'Log out of NightWatch?',
+      message:
+          'You will need to sign back in to continue receiving safety check-ins.',
+      confirmLabel: 'Yes, Log Out',
+      isDestructive: true,
+    );
+    if (!context.mounted || !confirmed) return;
+    await ref.read(selectedRoleProvider.notifier).clearRole();
+    await ref.read(authProvider.notifier).signOut();
+    if (!context.mounted) return;
+    context.go(RoutePaths.login);
   }
 
   @override
@@ -50,6 +133,11 @@ class ElderlySettingsScreen extends ConsumerWidget {
 
         // Prominent Pause Monitoring Card
         NwCard(
+          onTap: () => context.push(
+            isPaused
+                ? RoutePaths.elderlyMonitoringPaused
+                : RoutePaths.elderlyMonitoringStatus,
+          ),
           borderRadius: AppRadii.xl,
           borderColor: isPaused
               ? AppColors.success.withValues(alpha: 0.5)
@@ -134,14 +222,14 @@ class ElderlySettingsScreen extends ConsumerWidget {
                 icon: AppIcons.personOutlined,
                 iconColor: AppColors.primary,
                 title: 'Personal Information',
-                onTap: () => _showPhaseNotice(context, 'Personal Information'),
+                onTap: () => context.push(RoutePaths.elderlyProfileSetup),
               ),
               const Divider(),
               _SettingsRow(
                 icon: AppIcons.lock,
                 iconColor: AppColors.primary,
                 title: 'Change Password',
-                onTap: () => _showPhaseNotice(context, 'Change Password'),
+                onTap: () => context.push(RoutePaths.forgotPassword),
               ),
               const Divider(),
               _SettingsRow(
@@ -149,6 +237,7 @@ class ElderlySettingsScreen extends ConsumerWidget {
                 iconColor: AppColors.primary,
                 title: 'Preferred Language',
                 trailingText: settings.preferredLanguage,
+                onTap: () => _pickLanguage(context, ref),
               ),
               const Divider(),
               _SettingsRow(
@@ -159,6 +248,7 @@ class ElderlySettingsScreen extends ConsumerWidget {
                   settings.sleepStartHour,
                   settings.sleepEndHour,
                 ),
+                onTap: () => context.push(RoutePaths.elderlyProfileSetup),
               ),
             ],
           ),
@@ -175,22 +265,21 @@ class ElderlySettingsScreen extends ConsumerWidget {
                 icon: AppIcons.emergency,
                 iconColor: AppColors.criticalAction,
                 title: 'Emergency Contacts',
-                onTap: () => _showPhaseNotice(context, 'Emergency Contacts'),
+                onTap: () => context.push(RoutePaths.elderlyEmergencyContacts),
               ),
               const Divider(),
               _SettingsRow(
                 icon: AppIcons.sensors,
                 iconColor: AppColors.secondaryAction,
-                title: 'Monitoring Permissions',
-                onTap: () =>
-                    _showPhaseNotice(context, 'Monitoring Permissions'),
+                title: 'Monitoring Status & Permissions',
+                onTap: () => context.push(RoutePaths.elderlyMonitoringStatus),
               ),
               const Divider(),
               _SettingsRow(
                 icon: AppIcons.verifiedUser,
                 iconColor: AppColors.secondaryAction,
                 title: 'Privacy & Consent',
-                onTap: () => _showPhaseNotice(context, 'Privacy & Consent'),
+                onTap: () => context.push(RoutePaths.permissions),
               ),
               const Divider(),
               _SettingsRow(
@@ -204,6 +293,13 @@ class ElderlySettingsScreen extends ConsumerWidget {
                       .read(appSettingsProvider.notifier)
                       .setSoundAlertsEnabled(!settings.soundAlertsEnabled);
                 },
+              ),
+              const Divider(),
+              _SettingsRow(
+                icon: AppIcons.wifiOff,
+                iconColor: AppColors.onSurfaceVariant,
+                title: 'Offline & Unavailable States',
+                onTap: () => context.push(RoutePaths.offlineStatus),
               ),
               const Divider(),
               _SettingsRow(
@@ -221,7 +317,7 @@ class ElderlySettingsScreen extends ConsumerWidget {
                 icon: AppIcons.help,
                 iconColor: AppColors.primary,
                 title: 'Help & Support',
-                onTap: () => _showPhaseNotice(context, 'Help & Support'),
+                onTap: () => _showHelpDialog(context),
               ),
             ],
           ),
@@ -230,14 +326,12 @@ class ElderlySettingsScreen extends ConsumerWidget {
 
         // Log Out Button
         OutlinedButton(
-          onPressed: () async {
-            await ref.read(selectedRoleProvider.notifier).clearRole();
-            await ref.read(authProvider.notifier).signOut();
-            if (!context.mounted) return;
-            context.go(RoutePaths.login);
-          },
+          onPressed: () => _confirmLogOut(context, ref),
           style: OutlinedButton.styleFrom(
-            minimumSize: const Size(double.infinity, AppSizing.primaryButtonMinHeight),
+            minimumSize: const Size(
+              double.infinity,
+              AppSizing.primaryButtonMinHeight,
+            ),
             backgroundColor: AppColors.surfaceCard,
             foregroundColor: AppColors.criticalAction,
             side: const BorderSide(color: AppColors.outline),

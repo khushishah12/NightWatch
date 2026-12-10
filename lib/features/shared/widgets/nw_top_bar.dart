@@ -59,6 +59,7 @@ class NwTopBar extends StatelessWidget {
           )
         : const SizedBox.shrink();
 
+    final hasMiddle = center != null || title != null;
     final middleWidget =
         center ??
         (title != null
@@ -68,6 +69,28 @@ class NwTopBar extends StatelessWidget {
                 style: AppTypography.titleMd.copyWith(color: AppColors.primary),
               )
             : const SizedBox.shrink());
+
+    if (!hasMiddle) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          backWidget,
+          if (trailing != null) ...[
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: trailing!,
+                ),
+              ),
+            ),
+          ],
+        ],
+      );
+    }
 
     return Row(
       children: [
@@ -79,11 +102,25 @@ class NwTopBar extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
-        trailing ??
-            Opacity(
-              opacity: 0,
-              child: IgnorePointer(child: backWidget),
+        Flexible(
+          flex: 0,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 112),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child:
+                    trailing ??
+                    Opacity(
+                      opacity: 0,
+                      child: IgnorePointer(child: backWidget),
+                    ),
+              ),
             ),
+          ),
+        ),
       ],
     );
   }
