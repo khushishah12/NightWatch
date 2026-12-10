@@ -24,6 +24,7 @@ import 'package:nightwatch/models/notification_model.dart';
 import 'package:nightwatch/models/safety_event_model.dart';
 import 'package:nightwatch/models/sensor_reading_model.dart';
 import 'package:nightwatch/providers/auth_provider.dart';
+import 'package:nightwatch/providers/caregiver_provider.dart';
 import 'package:nightwatch/providers/data_providers.dart';
 import 'package:nightwatch/providers/settings_provider.dart';
 import 'package:nightwatch/services/json_export_service.dart';
@@ -45,10 +46,37 @@ class _DeveloperDataExportScreenState
   JsonExportResult? _lastExport;
   String? _statusMessage;
   String? _errorMessage;
+  String? _lastSimulatedPayload;
 
   String get _activeUserId =>
       ref.read(currentUserProvider)?.id ?? 'elderly_001';
   static const String _deviceId = 'device_001';
+
+  Future<void> _simulateNotification(
+    SafetyEventType type,
+    String label,
+  ) async {
+    setState(() {
+      _busy = true;
+      _errorMessage = null;
+      _statusMessage = null;
+    });
+    try {
+      await ref.read(notificationInboxProvider.notifier).simulateAlert(type);
+      final payload = ref.read(notificationInboxProvider).lastStructuredPayloadJson;
+      if (!mounted) return;
+      setState(() {
+        _lastSimulatedPayload = payload;
+        _statusMessage =
+            'Simulated local notification ($label). Marked as Simulated (not a real incident or remote SNS push).';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _errorMessage = 'Simulation failed: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   Future<void> _seedSimulatedRecords() async {
     setState(() {
@@ -377,6 +405,87 @@ class _DeveloperDataExportScreenState
                               icon: AppIcons.add,
                               onPressed: _busy ? null : _seedSimulatedRecords,
                             ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+
+                      // Local Caregiver Notification Simulator (Phase 7)
+                      NwCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Local Notification Simulator (Simulated)',
+                              style: AppTypography.titleMd.copyWith(
+                                color: AppColors.onSurface,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              'Triggers local-only caregiver inbox alerts & Android demo notifications. No AWS SNS requests or remote phone delivery.',
+                              style: AppTypography.bodySm.copyWith(
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            NwButton(
+                              label: 'Generate Sample Notification',
+                              variant: NwButtonVariant.neutral,
+                              icon: AppIcons.notificationsActive,
+                              onPressed: _busy
+                                  ? null
+                                  : () => _simulateNotification(
+                                      SafetyEventType.unusualInactivity,
+                                      'Sample Alert',
+                                    ),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            NwButton(
+                              label: 'Simulate SOS',
+                              variant: NwButtonVariant.criticalAction,
+                              icon: AppIcons.emergency,
+                              onPressed: _busy
+                                  ? null
+                                  : () => _simulateNotification(
+                                      SafetyEventType.emergencySos,
+                                      'EMERGENCY_SOS',
+                                    ),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            NwButton(
+                              label: 'Simulate Unanswered Welfare Prompt',
+                              variant: NwButtonVariant.outlined,
+                              icon: AppIcons.notificationImportant,
+                              onPressed: _busy
+                                  ? null
+                                  : () => _simulateNotification(
+                                      SafetyEventType.unansweredWelfarePrompt,
+                                      'UNANSWERED_WELFARE_PROMPT',
+                                    ),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            NwButton(
+                              label: 'Simulate Device Offline',
+                              variant: NwButtonVariant.outlined,
+                              icon: AppIcons.wifiOff,
+                              onPressed: _busy
+                                  ? null
+                                  : () => _simulateNotification(
+                                      SafetyEventType.deviceOffline,
+                                      'DEVICE_OFFLINE',
+                                    ),
+                            ),
+                            if (_lastSimulatedPayload != null) ...[
+                              const SizedBox(height: AppSpacing.sm),
+                              Text(
+                                _lastSimulatedPayload!,
+                                style: AppTypography.monoMd.copyWith(
+                                  fontSize: 11,
+                                  color: AppColors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),

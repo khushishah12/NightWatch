@@ -898,6 +898,11 @@ void main() {
         await tester.pump(const Duration(milliseconds: 350));
 
         expect(find.textContaining('Local Caregiver Queue:'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Emergency SOS'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(find.text('Emergency SOS'), findsWidgets);
       },
     );

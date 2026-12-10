@@ -6,10 +6,12 @@ import 'package:nightwatch/core/theme/app_colors.dart';
 import 'package:nightwatch/core/theme/app_icons.dart';
 import 'package:nightwatch/core/theme/app_spacing.dart';
 import 'package:nightwatch/core/theme/app_typography.dart';
+import 'package:nightwatch/core/utils/date_time_utils.dart';
 import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_status_badge.dart';
 import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
 import 'package:nightwatch/models/ui_models.dart';
+import 'package:nightwatch/providers/caregiver_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
 
 /// Loved One Details screen matching Stitch `loved_one_details/code.html`.
@@ -26,15 +28,13 @@ class _LovedOneDetailsScreenState extends ConsumerState<LovedOneDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final caregiverState = ref.watch(caregiverUiProvider);
-    final person = caregiverState.selectedLovedOne;
+    final view = ref.watch(selectedConnectedElderlyProvider);
+    final person = view.summary;
+    final conn = view.connection;
     final firstName = person.name.split(' ').first;
     final isAttention =
         person.statusLevel == SafetyStatusLevel.attentionNeeded;
-    final personAlerts = caregiverState.alerts
-        .where((a) => a.lovedOneId == person.id)
-        .take(2)
-        .toList();
+    final personAlerts = view.alerts.take(4).toList();
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -176,6 +176,30 @@ class _LovedOneDetailsScreenState extends ConsumerState<LovedOneDetailsScreen> {
                                   ),
                                 ],
                               ),
+                              const SizedBox(height: AppSpacing.md),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _MetricBlock(
+                                      label: 'Last Sensor Update',
+                                      value: view.lastSensorUpdateLabel,
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.md),
+                                  Expanded(
+                                    child: _MetricBlock(
+                                      label: 'Permitted Sharing',
+                                      value: [
+                                        if (conn.shareCheckIns) 'Check-ins',
+                                        if (conn.shareActivitySummaries)
+                                          'Activity',
+                                        if (conn.shareIncidentAlerts) 'Alerts',
+                                        if (conn.shareDeviceStatus) 'Device',
+                                      ].join(', '),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ],
                           ),
                         ),
@@ -304,6 +328,67 @@ class _LovedOneDetailsScreenState extends ConsumerState<LovedOneDetailsScreen> {
                                   ),
                                 ],
                               ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+
+                        // Recent Check-Ins (Consent-Filtered)
+                        NwCard(
+                          borderRadius: AppRadii.xl,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Recent Check-Ins',
+                                style: AppTypography.titleMd.copyWith(
+                                  color: AppColors.onSurface,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              if (!conn.shareCheckIns)
+                                Text(
+                                  'Check-in history is hidden by ${person.name}\'s consent preferences.',
+                                  style: AppTypography.bodySm.copyWith(
+                                    color: AppColors.onSurfaceVariant,
+                                  ),
+                                )
+                              else if (view.recentCheckIns.isEmpty)
+                                Text(
+                                  'Latest check-in: ${person.lastCheckIn}',
+                                  style: AppTypography.bodySm.copyWith(
+                                    color: AppColors.onSurfaceVariant,
+                                  ),
+                                )
+                              else
+                                for (final ci in view.recentCheckIns.take(3))
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      bottom: AppSpacing.xs,
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            ci.responseNote ?? ci.status,
+                                            style: AppTypography.bodySm.copyWith(
+                                              color: AppColors.onSurface,
+                                            ),
+                                          ),
+                                        ),
+                                        Text(
+                                          DateTimeUtils.formatTime12Hour(
+                                            ci.timestamp.toLocal(),
+                                          ),
+                                          style: AppTypography.labelSm.copyWith(
+                                            color: AppColors.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                             ],
                           ),
                         ),

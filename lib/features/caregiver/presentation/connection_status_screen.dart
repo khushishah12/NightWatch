@@ -11,33 +11,36 @@ import 'package:nightwatch/features/shared/widgets/nw_confirmation_dialog.dart';
 import 'package:nightwatch/features/shared/widgets/nw_state_views.dart';
 import 'package:nightwatch/features/shared/widgets/nw_status_badge.dart';
 import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
-import 'package:nightwatch/models/ui_models.dart';
+import 'package:nightwatch/models/connection_models.dart';
+import 'package:nightwatch/providers/caregiver_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
 
-/// Caregiver view of outgoing loved-one connection request statuses.
+/// Caregiver view of outgoing loved-one connection request statuses backed by [localConnectionProvider].
 class ConnectionStatusScreen extends ConsumerWidget {
   const ConnectionStatusScreen({super.key});
 
-  Future<void> _confirmCancel(
+  Future<void> _confirmWithdraw(
     BuildContext context,
     WidgetRef ref,
-    PendingConnectionRequest req,
+    FamilyConnectionModel req,
   ) async {
     final confirmed = await NwConfirmationDialog.show(
       context,
       title: 'Withdraw request?',
       message:
-          'Cancel the connection request to ${req.name}? You can always send a new request later.',
+          'Cancel the connection request to ${req.elderlyName}? You can send a new request later.',
       confirmLabel: 'Withdraw Request',
       isDestructive: true,
     );
     if (!context.mounted || !confirmed) return;
-    ref.read(caregiverUiProvider.notifier).removeOutgoingRequest(req.id);
+    await ref
+        .read(localConnectionProvider.notifier)
+        .withdrawRequest(req.connectionId);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final requests = ref.watch(caregiverUiProvider).outgoingRequests;
+    final requests = ref.watch(localConnectionProvider).outgoingRequests;
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -81,127 +84,154 @@ class ConnectionStatusScreen extends ConsumerWidget {
                 Expanded(
                   child: SingleChildScrollView(
                     padding: AppSpacing.pagePadding,
-                    child: requests.isEmpty
-                        ? NwEmptyState(
+                    child: Column(
+                      children: [
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(AppSpacing.sm),
+                          margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceContainer,
+                            borderRadius: BorderRadius.circular(AppRadii.md),
+                          ),
+                          child: Text(
+                            LocalConnectionState.localNotice,
+                            style: AppTypography.bodySm.copyWith(
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                        if (requests.isEmpty)
+                          NwEmptyState(
                             title: 'No connection requests yet',
                             subtitle:
-                                'Send a connection code or phone invitation to link a loved one.',
+                                'Enter a local connection code or phone number to request access.',
                             icon: AppIcons.personAdd,
                             actionLabel: 'Add Loved One',
                             onAction: () =>
                                 context.push(RoutePaths.caregiverAddLovedOne),
                           )
-                        : Column(
-                            children: [
-                              for (final req in requests) ...[
-                                NwCard(
-                                  borderRadius: AppRadii.xl,
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                        else
+                          for (final req in requests) ...[
+                            NwCard(
+                              borderRadius: AppRadii.xl,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
                                     children: [
-                                      Row(
-                                        children: [
-                                          CircleAvatar(
-                                            radius: 24,
-                                            backgroundColor:
-                                                AppColors.primaryContainer,
-                                            child: Text(
-                                              req.initials,
-                                              style: AppTypography.titleMd
-                                                  .copyWith(
-                                                    color: AppColors
-                                                        .onPrimaryContainer,
-                                                  ),
-                                            ),
+                                      CircleAvatar(
+                                        radius: 24,
+                                        backgroundColor:
+                                            AppColors.primaryContainer,
+                                        child: Text(
+                                          req.elderlyInitials,
+                                          style: AppTypography.titleMd.copyWith(
+                                            color: AppColors.onPrimaryContainer,
                                           ),
-                                          const SizedBox(width: AppSpacing.md),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  req.name,
-                                                  style: AppTypography.titleMd
-                                                      .copyWith(
-                                                        color:
-                                                            AppColors.onSurface,
-                                                      ),
-                                                ),
-                                                Text(
-                                                  req.relationship,
-                                                  style: AppTypography.bodySm
-                                                      .copyWith(
-                                                        color: AppColors
-                                                            .onSurfaceVariant,
-                                                      ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          _buildStatusBadge(req.status),
-                                        ],
-                                      ),
-                                      const SizedBox(height: AppSpacing.sm),
-                                      Text(
-                                        req.sentLabel,
-                                        style: AppTypography.bodySm.copyWith(
-                                          color: AppColors.onSurfaceVariant,
                                         ),
                                       ),
-                                      if (req.status ==
-                                          ConnectionRequestStatus.waiting) ...[
-                                        const SizedBox(height: AppSpacing.md),
-                                        Row(
+                                      const SizedBox(width: AppSpacing.md),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
-                                            Expanded(
-                                              child: OutlinedButton(
-                                                onPressed: () {
-                                                  ScaffoldMessenger.of(
-                                                    context,
-                                                  ).showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                        'Reminder sent to ${req.name}.',
-                                                      ),
-                                                    ),
-                                                  );
-                                                },
-                                                style: OutlinedButton.styleFrom(
-                                                  minimumSize: const Size(0, 42),
-                                                ),
-                                                child: const Text('Resend'),
-                                              ),
+                                            Text(
+                                              req.elderlyName,
+                                              style: AppTypography.titleMd
+                                                  .copyWith(
+                                                    color: AppColors.onSurface,
+                                                  ),
                                             ),
-                                            const SizedBox(
-                                              width: AppSpacing.sm,
-                                            ),
-                                            Expanded(
-                                              child: TextButton(
-                                                onPressed: () => _confirmCancel(
-                                                  context,
-                                                  ref,
-                                                  req,
-                                                ),
-                                                style: TextButton.styleFrom(
-                                                  minimumSize: const Size(0, 42),
-                                                  foregroundColor:
-                                                      AppColors.criticalAction,
-                                                ),
-                                                child: const Text('Withdraw'),
-                                              ),
+                                            Text(
+                                              req.elderlyRelationship,
+                                              style: AppTypography.bodySm
+                                                  .copyWith(
+                                                    color: AppColors
+                                                        .onSurfaceVariant,
+                                                  ),
                                             ),
                                           ],
                                         ),
-                                      ],
+                                      ),
+                                      _buildStatusBadge(req.status),
                                     ],
                                   ),
-                                ),
-                                const SizedBox(height: AppSpacing.md),
-                              ],
-                            ],
-                          ),
+                                  const SizedBox(height: AppSpacing.sm),
+                                  Text(
+                                    req.connectionCode != null
+                                        ? 'Requested with local code ${req.connectionCode}'
+                                        : 'Local request (${req.elderlyPhone})',
+                                    style: AppTypography.bodySm.copyWith(
+                                      color: AppColors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  if (req.status ==
+                                      ConnectionLinkStatus.approved) ...[
+                                    const SizedBox(height: AppSpacing.md),
+                                    FilledButton.tonal(
+                                      onPressed: () {
+                                        ref
+                                            .read(caregiverUiProvider.notifier)
+                                            .selectLovedOne(req.elderlyUserId);
+                                        context.push(
+                                          RoutePaths.caregiverLovedOneDetails,
+                                        );
+                                      },
+                                      child: const Text('View Loved One Profile'),
+                                    ),
+                                  ],
+                                  if (req.status ==
+                                      ConnectionLinkStatus.pending) ...[
+                                    const SizedBox(height: AppSpacing.md),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: OutlinedButton(
+                                            onPressed: () {
+                                              ScaffoldMessenger.of(
+                                                context,
+                                              ).showSnackBar(
+                                                SnackBar(
+                                                  content: Text(
+                                                    'Local approval reminder noted for ${req.elderlyName}.',
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                            style: OutlinedButton.styleFrom(
+                                              minimumSize: const Size(0, 42),
+                                            ),
+                                            child: const Text('Resend'),
+                                          ),
+                                        ),
+                                        const SizedBox(width: AppSpacing.sm),
+                                        Expanded(
+                                          child: TextButton(
+                                            onPressed: () => _confirmWithdraw(
+                                              context,
+                                              ref,
+                                              req,
+                                            ),
+                                            style: TextButton.styleFrom(
+                                              minimumSize: const Size(0, 42),
+                                              foregroundColor:
+                                                  AppColors.criticalAction,
+                                            ),
+                                            child: const Text('Withdraw'),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                          ],
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -212,21 +242,21 @@ class ConnectionStatusScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildStatusBadge(ConnectionRequestStatus status) {
+  Widget _buildStatusBadge(ConnectionLinkStatus status) {
     return switch (status) {
-      ConnectionRequestStatus.approved => const NwStatusBadge(
+      ConnectionLinkStatus.approved => const NwStatusBadge(
         label: 'Approved',
         tone: NwBadgeTone.success,
       ),
-      ConnectionRequestStatus.declined => const NwStatusBadge(
+      ConnectionLinkStatus.rejected => const NwStatusBadge(
         label: 'Declined',
         tone: NwBadgeTone.critical,
       ),
-      ConnectionRequestStatus.sent => const NwStatusBadge(
-        label: 'Sent',
-        tone: NwBadgeTone.primary,
+      ConnectionLinkStatus.revoked => const NwStatusBadge(
+        label: 'Revoked',
+        tone: NwBadgeTone.critical,
       ),
-      ConnectionRequestStatus.waiting => const NwStatusBadge(
+      ConnectionLinkStatus.pending => const NwStatusBadge(
         label: 'Pending',
         tone: NwBadgeTone.warning,
       ),

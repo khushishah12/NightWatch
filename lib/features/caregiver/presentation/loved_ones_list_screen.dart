@@ -9,6 +9,7 @@ import 'package:nightwatch/core/theme/app_typography.dart';
 import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_status_badge.dart';
 import 'package:nightwatch/models/ui_models.dart';
+import 'package:nightwatch/providers/caregiver_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
 
 /// Loved Ones directory tab for the Family bottom navigation bar.
@@ -17,7 +18,11 @@ class LovedOnesListScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final caregiverState = ref.watch(caregiverUiProvider);
+    final views = ref.watch(connectedElderlyViewsProvider);
+    final outgoingCount = ref
+        .watch(localConnectionProvider)
+        .outgoingRequests
+        .length;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -63,11 +68,13 @@ class LovedOnesListScreen extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.lg),
 
-        for (final person in caregiverState.lovedOnes) ...[
+        for (final view in views) ...[
           NwCard(
             borderRadius: AppRadii.xl,
             onTap: () {
-              ref.read(caregiverUiProvider.notifier).selectLovedOne(person.id);
+              ref
+                  .read(caregiverUiProvider.notifier)
+                  .selectLovedOne(view.summary.id);
               context.push(RoutePaths.caregiverLovedOneDetails);
             },
             child: Row(
@@ -75,14 +82,15 @@ class LovedOnesListScreen extends ConsumerWidget {
                 CircleAvatar(
                   radius: 28,
                   backgroundColor:
-                      person.statusLevel == SafetyStatusLevel.attentionNeeded
+                      view.summary.statusLevel ==
+                          SafetyStatusLevel.attentionNeeded
                       ? AppColors.warningContainer
                       : AppColors.primaryContainer,
                   child: Text(
-                    person.initials,
+                    view.summary.initials,
                     style: AppTypography.titleLg.copyWith(
                       color:
-                          person.statusLevel ==
+                          view.summary.statusLevel ==
                               SafetyStatusLevel.attentionNeeded
                           ? AppColors.onWarningContainer
                           : AppColors.onPrimaryContainer,
@@ -95,22 +103,22 @@ class LovedOnesListScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        person.name,
+                        view.summary.name,
                         style: AppTypography.titleMd.copyWith(
                           color: AppColors.onSurface,
                         ),
                       ),
                       Text(
-                        '${person.relationship} • ${person.lastCheckIn}',
+                        '${view.summary.relationship} • ${view.summary.lastCheckIn}',
                         style: AppTypography.bodySm.copyWith(
                           color: AppColors.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(height: 6),
                       NwStatusBadge(
-                        label: person.statusLabel,
+                        label: view.summary.statusLabel,
                         tone:
-                            person.statusLevel ==
+                            view.summary.statusLevel ==
                                 SafetyStatusLevel.attentionNeeded
                             ? NwBadgeTone.warning
                             : NwBadgeTone.success,
@@ -158,7 +166,7 @@ class LovedOnesListScreen extends ConsumerWidget {
                       ),
                     ),
                     Text(
-                      '${caregiverState.outgoingRequests.length} active invitations',
+                      '$outgoingCount local connection requests',
                       style: AppTypography.bodySm.copyWith(
                         color: AppColors.onSurfaceVariant,
                       ),

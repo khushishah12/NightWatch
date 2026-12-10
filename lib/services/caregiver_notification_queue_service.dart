@@ -6,6 +6,7 @@ import 'package:nightwatch/core/configuration/app_config.dart';
 import 'package:nightwatch/models/notification_model.dart';
 import 'package:nightwatch/models/safety_event_model.dart';
 import 'package:nightwatch/repositories/notification_repository.dart';
+import 'package:nightwatch/services/notification_service.dart';
 
 /// Abstraction over platform local alert presentation so unit tests stay isolated.
 abstract class LocalAlertDisplayGateway {
@@ -73,17 +74,25 @@ class AndroidLocalAlertDisplayGateway implements LocalAlertDisplayGateway {
   }
 }
 
-/// Manages local caregiver notification persistence and optional local Android
-/// demo notifications when safety events require family attention.
+/// Manages local caregiver notification persistence and local Android demo alerts,
+/// delegating payload generation & delivery cleanly to [NotificationService].
 class CaregiverNotificationQueueService {
   CaregiverNotificationQueueService({
     required NotificationRepository notificationRepository,
     LocalAlertDisplayGateway? displayGateway,
+    NotificationService? notificationService,
   }) : _notificationRepo = notificationRepository,
-       _displayGateway = displayGateway ?? AndroidLocalAlertDisplayGateway();
+       _service =
+           notificationService ??
+           NotificationService(
+             notificationRepository: notificationRepository,
+             deliveryGateway: DisplayGatewayAdapter(
+               displayGateway ?? AndroidLocalAlertDisplayGateway(),
+             ),
+           );
 
   final NotificationRepository _notificationRepo;
-  final LocalAlertDisplayGateway _displayGateway;
+  final NotificationService _service;
 
   Future<NotificationModel> queueAlert({
     required SafetyEventModel event,
@@ -91,29 +100,14 @@ class CaregiverNotificationQueueService {
     required String elderlyDisplayName,
     String? titleOverride,
     String? bodyOverride,
-  }) async {
-    final title =
-        titleOverride ?? '${event.eventType.displayLabel} — $elderlyDisplayName';
-    final body = bodyOverride ?? event.description;
-
-    final notification = NotificationModel.create(
-      userId: caregiverUserId,
-      relatedEventId: event.eventId,
-      title: title,
-      body: body,
-      severity: event.severity,
-      channel: AppConfig.development.localNotificationChannelId,
-      createdAt: event.timestamp,
-      deliveredLocally: true,
+  }) {
+    return _service.dispatchLocalNotification(
+      event: event,
+      caregiverUserId: caregiverUserId,
+      elderlyDisplayName: elderlyDisplayName,
+      titleOverride: titleOverride,
+      bodyOverride: bodyOverride,
     );
-
-    await _notificationRepo.saveNotification(notification);
-    await _displayGateway.showCaregiverAlertNotification(
-      id: notification.notificationId.hashCode & 0x7fffffff,
-      title: title,
-      body: body,
-    );
-    return notification;
   }
 
   List<NotificationModel> getQueuedNotifications({

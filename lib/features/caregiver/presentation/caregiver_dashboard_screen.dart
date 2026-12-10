@@ -12,6 +12,8 @@ import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_status_badge.dart';
 import 'package:nightwatch/models/ui_models.dart';
 import 'package:nightwatch/providers/auth_provider.dart';
+import 'package:nightwatch/providers/caregiver_provider.dart';
+import 'package:nightwatch/providers/safety_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
 
 /// Family Home Dashboard matching Stitch `family_home_dashboard/code.html`.
@@ -28,9 +30,19 @@ class CaregiverDashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
     final caregiverState = ref.watch(caregiverUiProvider);
+    final elderlyViews = ref.watch(connectedElderlyViewsProvider);
+    final inboxState = ref.watch(notificationInboxProvider);
+    final safetyState = ref.watch(safetyEngineProvider);
+    final allAlerts = ref.watch(allSafetyAlertsProvider);
     final firstName = user != null && user.fullName.trim().isNotEmpty
         ? user.firstName
         : caregiverState.profileName.split(' ').first;
+    final totalBadgeCount =
+        inboxState.unreadCount > 0
+            ? inboxState.unreadCount
+            : (safetyState.caregiverAttentionCount > 0
+                  ? safetyState.caregiverAttentionCount
+                  : caregiverState.activeAlertCount);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -123,7 +135,7 @@ class CaregiverDashboardScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
-                if (caregiverState.activeAlertCount > 0)
+                if (totalBadgeCount > 0)
                   Positioned(
                     top: -4,
                     right: -4,
@@ -137,7 +149,7 @@ class CaregiverDashboardScreen extends ConsumerWidget {
                       ),
                       child: Center(
                         child: Text(
-                          '${caregiverState.activeAlertCount}',
+                          '$totalBadgeCount',
                           style: AppTypography.labelSm.copyWith(
                             color: AppColors.onCriticalAction,
                           ),
@@ -182,19 +194,59 @@ class CaregiverDashboardScreen extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.sm),
 
-        for (final person in caregiverState.lovedOnes) ...[
+        for (final view in elderlyViews) ...[
           _LovedOneDashboardCard(
-            person: person,
+            person: view.summary,
+            lastSensorUpdate: view.lastSensorUpdateLabel,
+            monitoringAvailability: view.monitoringAvailabilityLabel,
+            unresolvedCount: view.unresolvedAlertCount,
             onPrimaryAction: () {
+              final person = view.summary;
               if (person.statusLevel == SafetyStatusLevel.attentionNeeded) {
-                ref.read(caregiverUiProvider.notifier).selectAlert('alert-1');
+                final topAlertId = view.alerts.isNotEmpty
+                    ? view.alerts.first.id
+                    : 'alert-1';
+                ref.read(caregiverUiProvider.notifier).selectAlert(topAlertId);
                 context.push(RoutePaths.caregiverIncidentDetails);
               } else {
                 ref.read(caregiverUiProvider.notifier).selectLovedOne(person.id);
                 context.push(RoutePaths.caregiverLovedOneDetails);
               }
             },
-            onCall: () => _callLovedOne(context, person),
+            onCall: () => _callLovedOne(context, view.summary),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+
+        if (allAlerts.isNotEmpty) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.sm,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceCard,
+              borderRadius: BorderRadius.circular(AppRadii.md),
+              border: Border.all(color: AppColors.outlineVariant),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    'Unread Inbox: ${inboxState.unreadCount} • Unresolved Alerts: ${allAlerts.where((a) => !a.resolved).length}',
+                    style: AppTypography.bodySm.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => context.go(RoutePaths.caregiverAlerts),
+                  child: const Text('Open Inbox'),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
         ],
@@ -410,11 +462,17 @@ class CaregiverDashboardScreen extends ConsumerWidget {
 class _LovedOneDashboardCard extends StatelessWidget {
   const _LovedOneDashboardCard({
     required this.person,
+    required this.lastSensorUpdate,
+    required this.monitoringAvailability,
+    required this.unresolvedCount,
     required this.onPrimaryAction,
     required this.onCall,
   });
 
   final LovedOneSummary person;
+  final String lastSensorUpdate;
+  final String monitoringAvailability;
+  final int unresolvedCount;
   final VoidCallback onPrimaryAction;
   final VoidCallback onCall;
 
@@ -527,7 +585,7 @@ class _LovedOneDashboardCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        person.monitoringStatus,
+                        monitoringAvailability,
                         style: AppTypography.bodySm.copyWith(
                           color: AppColors.onSurface,
                           fontWeight: FontWeight.w500,
@@ -536,6 +594,29 @@ class _LovedOneDashboardCard extends StatelessWidget {
                     ],
                   ),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+            child: Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.xs,
+              children: [
+                Text(
+                  'Last sensor update: $lastSensorUpdate',
+                  style: AppTypography.bodySm.copyWith(
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+                if (unresolvedCount > 0)
+                  Text(
+                    '$unresolvedCount unresolved alert(s)',
+                    style: AppTypography.labelSm.copyWith(
+                      color: AppColors.criticalAction,
+                    ),
+                  ),
               ],
             ),
           ),

@@ -2,15 +2,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nightwatch/providers/storage_provider.dart';
 import 'package:nightwatch/repositories/activity_summary_repository.dart';
 import 'package:nightwatch/repositories/check_in_repository.dart';
+import 'package:nightwatch/repositories/connection_repository.dart';
 import 'package:nightwatch/repositories/data_sync_repository.dart';
 import 'package:nightwatch/repositories/notification_repository.dart';
 import 'package:nightwatch/repositories/safety_event_repository.dart';
 import 'package:nightwatch/repositories/sensor_reading_repository.dart';
 import 'package:nightwatch/repositories/user_profile_repository.dart';
 import 'package:nightwatch/services/json_export_service.dart';
+import 'package:nightwatch/services/notification_payload_parser.dart';
+import 'package:nightwatch/services/notification_service.dart';
 
 final userProfileRepositoryProvider = Provider<UserProfileRepository>((ref) {
   return UserProfileRepository(database: ref.watch(localDatabaseServiceProvider));
+});
+
+final connectionRepositoryProvider = Provider<ConnectionRepository>((ref) {
+  return LocalConnectionRepository(
+    database: ref.watch(localDatabaseServiceProvider),
+  );
 });
 
 final sensorReadingRepositoryProvider = Provider<SensorReadingRepository>((
@@ -34,8 +43,27 @@ final safetyEventRepositoryProvider = Provider<SafetyEventRepository>((ref) {
 });
 
 final notificationRepositoryProvider = Provider<NotificationRepository>((ref) {
-  return NotificationRepository(
+  return LocalNotificationRepository(
     database: ref.watch(localDatabaseServiceProvider),
+  );
+});
+
+final notificationPayloadParserProvider = Provider<NotificationPayloadParser>((
+  ref,
+) {
+  return const NotificationPayloadParser();
+});
+
+final notificationDeliveryGatewayProvider =
+    Provider<NotificationDeliveryGateway>((ref) {
+      return LocalFlutterNotificationGateway();
+    });
+
+final notificationServiceProvider = Provider<NotificationService>((ref) {
+  return NotificationService(
+    notificationRepository: ref.watch(notificationRepositoryProvider),
+    payloadParser: ref.watch(notificationPayloadParserProvider),
+    deliveryGateway: ref.watch(notificationDeliveryGatewayProvider),
   );
 });
 

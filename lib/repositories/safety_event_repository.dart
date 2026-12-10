@@ -31,7 +31,11 @@ class SafetyEventRepository {
   Future<SafetyEventModel?> acknowledgeEvent(String eventId) async {
     final existing = getById(eventId);
     if (existing == null) return null;
-    final updated = existing.copyWith(acknowledged: true);
+    final nowUtc = DateTime.now().toUtc();
+    final updated = existing.copyWith(
+      acknowledged: true,
+      acknowledgedAt: existing.acknowledgedAt ?? nowUtc,
+    );
     await saveEvent(updated);
     return updated;
   }
@@ -39,7 +43,14 @@ class SafetyEventRepository {
   Future<SafetyEventModel?> resolveEvent(String eventId) async {
     final existing = getById(eventId);
     if (existing == null) return null;
-    final updated = existing.copyWith(acknowledged: true, resolved: true);
+    final nowUtc = DateTime.now().toUtc();
+    final updated = existing.copyWith(
+      acknowledged: true,
+      resolved: true,
+      requiresCaregiverAttention: false,
+      acknowledgedAt: existing.acknowledgedAt ?? nowUtc,
+      resolvedAt: existing.resolvedAt ?? nowUtc,
+    );
     await saveEvent(updated);
     return updated;
   }

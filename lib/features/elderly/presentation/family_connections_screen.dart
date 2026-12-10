@@ -11,9 +11,10 @@ import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_confirmation_dialog.dart';
 import 'package:nightwatch/features/shared/widgets/nw_state_views.dart';
 import 'package:nightwatch/features/shared/widgets/nw_status_badge.dart';
-import 'package:nightwatch/providers/ui_state_provider.dart';
+import 'package:nightwatch/providers/caregiver_provider.dart';
 
-/// Elderly Family Connections screen matching Stitch `family_connections/code.html`.
+/// Elderly Family Connections screen matching Stitch `family_connections/code.html`
+/// connected to local consent-governed [localConnectionProvider].
 class FamilyConnectionsScreen extends ConsumerStatefulWidget {
   const FamilyConnectionsScreen({super.key});
 
@@ -25,25 +26,31 @@ class FamilyConnectionsScreen extends ConsumerStatefulWidget {
 class _FamilyConnectionsScreenState
     extends ConsumerState<FamilyConnectionsScreen> {
   bool _showCodeBox = false;
+  String? _statusFeedback;
 
-  Future<void> _confirmRemove(String id, String name) async {
+  Future<void> _confirmRevoke(String connectionId, String name) async {
     final confirmed = await NwConfirmationDialog.show(
       context,
-      title: 'Remove $name?',
+      title: 'Revoke consent for $name?',
       message:
-          '$name will no longer see your check-in status or receive safety alerts.',
-      confirmLabel: 'Remove Family Member',
+          '$name will immediately lose access to your check-in status, activity summaries, and local safety alerts.',
+      confirmLabel: 'Yes, Revoke Consent',
       isDestructive: true,
     );
     if (!mounted || !confirmed) return;
-    ref.read(elderlyUiProvider.notifier).removeFamilyConnection(id);
+    await ref.read(localConnectionProvider.notifier).revokeConsent(connectionId);
+    if (!mounted) return;
+    setState(() {
+      _statusFeedback = 'Consent revoked for $name.';
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final elderlyState = ref.watch(elderlyUiProvider);
-    final pending = elderlyState.pendingRequests;
-    final connections = elderlyState.familyConnections;
+    final connState = ref.watch(localConnectionProvider);
+    final pending = connState.incomingRequests;
+    final connections = connState.connectedCaregivers;
+    final activeCode = connState.activeCode?.code ?? DemoData.demoConnectionCode;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -92,6 +99,49 @@ class _FamilyConnectionsScreenState
             ),
           ],
         ),
+        const SizedBox(height: AppSpacing.sm),
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.sm),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceContainer,
+            borderRadius: BorderRadius.circular(AppRadii.md),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                AppIcons.info,
+                size: 16,
+                color: AppColors.onSurfaceVariant,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  LocalConnectionState.localNotice,
+                  style: AppTypography.bodySm.copyWith(
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (_statusFeedback != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.sm),
+            decoration: BoxDecoration(
+              color: AppColors.primaryContainer,
+              borderRadius: BorderRadius.circular(AppRadii.md),
+            ),
+            child: Text(
+              _statusFeedback!,
+              style: AppTypography.bodySm.copyWith(
+                color: AppColors.onPrimaryContainer,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: AppSpacing.lg),
 
         if (_showCodeBox) ...[
@@ -107,7 +157,7 @@ class _FamilyConnectionsScreenState
             child: Column(
               children: [
                 Text(
-                  'Share this code with your family member so they can send a request:',
+                  'Share this local connection code with a family member:',
                   textAlign: TextAlign.center,
                   style: AppTypography.bodyMd.copyWith(
                     color: AppColors.onPrimaryContainer,
@@ -115,13 +165,28 @@ class _FamilyConnectionsScreenState
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  DemoData.demoConnectionCode,
+                  activeCode,
                   style: AppTypography.monoMd.copyWith(
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 3,
                     color: AppColors.primary,
                   ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final generated = await ref
+                        .read(localConnectionProvider.notifier)
+                        .generateNewConnectionCode();
+                    if (!mounted) return;
+                    setState(() {
+                      _statusFeedback =
+                          'Generated new local connection code: ${generated.code}';
+                    });
+                  },
+                  icon: const Icon(AppIcons.refresh, size: 18),
+                  label: const Text('Generate New Code'),
                 ),
               ],
             ),
@@ -143,7 +208,7 @@ class _FamilyConnectionsScreenState
                       radius: 24,
                       backgroundColor: AppColors.warningContainer,
                       child: Text(
-                        req.initials,
+                        req.caregiverInitials,
                         style: AppTypography.titleMd.copyWith(
                           color: AppColors.onWarningContainer,
                         ),
@@ -155,13 +220,13 @@ class _FamilyConnectionsScreenState
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            req.name,
+                            req.caregiverName,
                             style: AppTypography.titleMd.copyWith(
                               color: AppColors.onSurface,
                             ),
                           ),
                           Text(
-                            '${req.relationship} • ${req.sentLabel}',
+                            '${req.caregiverRelationship} • Pending approval',
                             style: AppTypography.bodySm.copyWith(
                               color: AppColors.onSurfaceVariant,
                             ),
@@ -183,7 +248,7 @@ class _FamilyConnectionsScreenState
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
-                  '${req.name.split(' ').first} wants to connect with you on NightWatch. She will only see your check-in status and alerts if you approve.',
+                  '${req.caregiverName.split(' ').first} wants to connect with you on NightWatch. They will only see status and alerts you approve.',
                   style: AppTypography.bodyMd.copyWith(
                     color: AppColors.onSurfaceVariant,
                   ),
@@ -193,10 +258,15 @@ class _FamilyConnectionsScreenState
                   children: [
                     Expanded(
                       child: FilledButton(
-                        onPressed: () {
-                          ref
-                              .read(elderlyUiProvider.notifier)
-                              .approveConnectionRequest(req.id);
+                        onPressed: () async {
+                          await ref
+                              .read(localConnectionProvider.notifier)
+                              .approveRequest(req.connectionId);
+                          if (!mounted) return;
+                          setState(() {
+                            _statusFeedback =
+                                '${req.caregiverName} approved locally.';
+                          });
                         },
                         style: FilledButton.styleFrom(
                           minimumSize: const Size(0, 48),
@@ -213,10 +283,15 @@ class _FamilyConnectionsScreenState
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: FilledButton(
-                        onPressed: () {
-                          ref
-                              .read(elderlyUiProvider.notifier)
-                              .declineConnectionRequest(req.id);
+                        onPressed: () async {
+                          await ref
+                              .read(localConnectionProvider.notifier)
+                              .rejectRequest(req.connectionId);
+                          if (!mounted) return;
+                          setState(() {
+                            _statusFeedback =
+                                'Declined request from ${req.caregiverName}.';
+                          });
                         },
                         style: FilledButton.styleFrom(
                           minimumSize: const Size(0, 48),
@@ -248,7 +323,7 @@ class _FamilyConnectionsScreenState
           NwEmptyState(
             title: 'No connected family yet',
             subtitle:
-                'Tap Add above to share your connection code with a trusted family member.',
+                'Tap Add above to generate a local connection code for a trusted family member.',
             icon: AppIcons.familyRestroom,
             actionLabel: 'Show Connection Code',
             onAction: () => setState(() => _showCodeBox = true),
@@ -265,7 +340,7 @@ class _FamilyConnectionsScreenState
                         ? AppColors.secondaryContainer
                         : AppColors.primaryContainer,
                     child: Text(
-                      member.initials,
+                      member.caregiverInitials,
                       style: AppTypography.titleLg.copyWith(
                         color: member.isPrimary
                             ? AppColors.onSecondaryContainer
@@ -279,20 +354,22 @@ class _FamilyConnectionsScreenState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          member.name,
+                          member.caregiverName,
                           style: AppTypography.titleMd.copyWith(
                             color: AppColors.onSurface,
                           ),
                         ),
                         Text(
-                          member.relationship,
+                          member.caregiverRelationship,
                           style: AppTypography.bodySm.copyWith(
                             color: AppColors.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(height: 6),
                         NwStatusBadge(
-                          label: member.statusLabel,
+                          label: member.isPrimary
+                              ? 'Primary • Consent Active'
+                              : 'Consent Active',
                           tone: NwBadgeTone.success,
                           showDot: false,
                         ),
@@ -300,12 +377,15 @@ class _FamilyConnectionsScreenState
                     ),
                   ),
                   TextButton(
-                    onPressed: () => _confirmRemove(member.id, member.name),
+                    onPressed: () => _confirmRevoke(
+                      member.connectionId,
+                      member.caregiverName,
+                    ),
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.criticalAction,
                     ),
                     child: Text(
-                      'Remove',
+                      'Revoke',
                       style: AppTypography.labelMd.copyWith(
                         color: AppColors.criticalAction,
                       ),

@@ -115,9 +115,12 @@ enum SafetyEventSeverity {
   const SafetyEventSeverity(this.id);
   final String id;
 
+  String get uppercaseId => id.toUpperCase();
+
   static SafetyEventSeverity fromId(String? id) {
+    final normalized = id?.trim().toLowerCase();
     for (final value in values) {
-      if (value.id == id) return value;
+      if (value.id == normalized) return value;
     }
     throw FormatException('Unsupported severity value: $id');
   }

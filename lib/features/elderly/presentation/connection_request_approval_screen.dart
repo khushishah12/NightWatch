@@ -10,9 +10,10 @@ import 'package:nightwatch/features/shared/widgets/nw_button.dart';
 import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_confirmation_dialog.dart';
 import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
-import 'package:nightwatch/providers/ui_state_provider.dart';
+import 'package:nightwatch/providers/caregiver_provider.dart';
 
-/// Connection request approval screen matching Stitch `connection_request_approval/code.html`.
+/// Connection request approval screen matching Stitch `connection_request_approval/code.html`
+/// with explicit local consent toggles.
 class ConnectionRequestApprovalScreen extends ConsumerStatefulWidget {
   const ConnectionRequestApprovalScreen({super.key});
 
@@ -25,10 +26,23 @@ class _ConnectionRequestApprovalScreenState
     extends ConsumerState<ConnectionRequestApprovalScreen> {
   bool? _decisionApproved;
   String _requestName = 'Emma Miller';
+  bool _shareCheckIns = true;
+  bool _shareActivitySummaries = true;
+  bool _shareIncidentAlerts = true;
+  bool _shareDeviceStatus = true;
 
-  void _approve(String id, String name) {
+  Future<void> _approve(String id, String name) async {
     _requestName = name;
-    ref.read(elderlyUiProvider.notifier).approveConnectionRequest(id);
+    await ref
+        .read(localConnectionProvider.notifier)
+        .approveRequest(
+          id,
+          shareCheckIns: _shareCheckIns,
+          shareActivitySummaries: _shareActivitySummaries,
+          shareIncidentAlerts: _shareIncidentAlerts,
+          shareDeviceStatus: _shareDeviceStatus,
+        );
+    if (!mounted) return;
     setState(() => _decisionApproved = true);
   }
 
@@ -42,17 +56,18 @@ class _ConnectionRequestApprovalScreenState
     );
     if (!mounted || !confirmed) return;
     _requestName = name;
-    ref.read(elderlyUiProvider.notifier).declineConnectionRequest(id);
+    await ref.read(localConnectionProvider.notifier).rejectRequest(id);
+    if (!mounted) return;
     setState(() => _decisionApproved = false);
   }
 
   @override
   Widget build(BuildContext context) {
-    final pending = ref.watch(elderlyUiProvider).pendingRequests;
+    final pending = ref.watch(localConnectionProvider).incomingRequests;
     final request = pending.isNotEmpty ? pending.first : null;
-    final name = request?.name ?? _requestName;
-    final initials = request?.initials ?? 'EM';
-    final relationship = request?.relationship ?? 'Granddaughter';
+    final name = request?.caregiverName ?? _requestName;
+    final initials = request?.caregiverInitials ?? 'EM';
+    final relationship = request?.caregiverRelationship ?? 'Granddaughter';
     final firstName = name.split(' ').first;
 
     return Scaffold(
@@ -83,7 +98,7 @@ class _ConnectionRequestApprovalScreenState
                     child: _decisionApproved != null
                         ? _buildDoneView()
                         : _buildPromptView(
-                            requestId: request?.id ?? 'req-emma',
+                            requestId: request?.connectionId ?? 'req-emma',
                             name: name,
                             initials: initials,
                             relationship: relationship,
@@ -148,25 +163,37 @@ class _ConnectionRequestApprovalScreenState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'What $firstName will be able to see:',
+                'Choose what $firstName will be permitted to view:',
                 style: AppTypography.titleMd.copyWith(
                   color: AppColors.onSurface,
                 ),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              const _VisibilityRow(
-                icon: AppIcons.checkCircle,
-                iconColor: AppColors.successAction,
-                text:
-                    'Your daily check-in status and whether monitoring is active',
+              const SizedBox(height: AppSpacing.xs),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Daily check-in status'),
+                value: _shareCheckIns,
+                onChanged: (v) => setState(() => _shareCheckIns = v),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              const _VisibilityRow(
-                icon: AppIcons.checkCircle,
-                iconColor: AppColors.successAction,
-                text: 'Welfare alerts if a safety check-in goes unanswered',
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Processed activity summaries'),
+                value: _shareActivitySummaries,
+                onChanged: (v) => setState(() => _shareActivitySummaries = v),
               ),
-              const SizedBox(height: AppSpacing.sm),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Safety & welfare alerts'),
+                value: _shareIncidentAlerts,
+                onChanged: (v) => setState(() => _shareIncidentAlerts = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Monitoring & device availability'),
+                value: _shareDeviceStatus,
+                onChanged: (v) => setState(() => _shareDeviceStatus = v),
+              ),
+              const Divider(height: 16),
               const _VisibilityRow(
                 icon: AppIcons.shield,
                 iconColor: AppColors.secondaryAction,
@@ -229,7 +256,7 @@ class _ConnectionRequestApprovalScreenState
               const SizedBox(height: AppSpacing.sm),
               Text(
                 approved
-                    ? '$_requestName is now connected to your family circle.'
+                    ? '$_requestName is now connected locally with your selected sharing permissions.'
                     : '$_requestName was not added to your family connections.',
                 textAlign: TextAlign.center,
                 style: AppTypography.bodyLg.copyWith(

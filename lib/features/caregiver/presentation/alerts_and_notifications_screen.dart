@@ -6,10 +6,13 @@ import 'package:nightwatch/core/theme/app_colors.dart';
 import 'package:nightwatch/core/theme/app_icons.dart';
 import 'package:nightwatch/core/theme/app_spacing.dart';
 import 'package:nightwatch/core/theme/app_typography.dart';
+import 'package:nightwatch/core/utils/date_time_utils.dart';
 import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_state_views.dart';
 import 'package:nightwatch/features/shared/widgets/nw_status_badge.dart';
+import 'package:nightwatch/models/domain_enums.dart';
 import 'package:nightwatch/models/ui_models.dart';
+import 'package:nightwatch/providers/caregiver_provider.dart';
 import 'package:nightwatch/providers/safety_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
 
@@ -40,6 +43,7 @@ class _AlertsAndNotificationsScreenState
   Widget build(BuildContext context) {
     final allAlerts = ref.watch(allSafetyAlertsProvider);
     final safetyState = ref.watch(safetyEngineProvider);
+    final inboxState = ref.watch(notificationInboxProvider);
     final filteredAlerts = allAlerts.where((alert) {
       return switch (_filter) {
         _AlertFilter.all => true,
@@ -118,26 +122,126 @@ class _AlertsAndNotificationsScreenState
         ),
         const SizedBox(height: AppSpacing.lg),
 
-        if (safetyState.queuedNotifications.isNotEmpty) ...[
+        if (safetyState.queuedNotifications.isNotEmpty ||
+            inboxState.notifications.isNotEmpty) ...[
           NwCard(
             backgroundColor: AppColors.primaryContainer.withValues(alpha: 0.45),
             borderColor: AppColors.primary.withValues(alpha: 0.3),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  AppIcons.notificationsFilled,
-                  color: AppColors.primary,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    'Local Caregiver Queue: ${safetyState.queuedNotifications.length} alert(s) ready for family review',
-                    style: AppTypography.bodySm.copyWith(
-                      color: AppColors.onSurface,
-                      fontWeight: FontWeight.w500,
+                Row(
+                  children: [
+                    const Icon(
+                      AppIcons.notificationsFilled,
+                      color: AppColors.primary,
                     ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        'In-App Notification Inbox (${inboxState.unreadCount} unread • ${inboxState.notifications.length} local)',
+                        style: AppTypography.bodySm.copyWith(
+                          color: AppColors.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (inboxState.unreadCount > 0)
+                      TextButton(
+                        onPressed: () => ref
+                            .read(notificationInboxProvider.notifier)
+                            .markAllRead(),
+                        child: const Text('Mark All Read'),
+                      ),
+                  ],
+                ),
+                Text(
+                  'Local Caregiver Queue: ${inboxState.notifications.length} alert(s) generated on this phone (no AWS SNS remote delivery).',
+                  style: AppTypography.bodySm.copyWith(
+                    color: AppColors.onSurfaceVariant,
                   ),
                 ),
+                const SizedBox(height: AppSpacing.sm),
+                for (final item in inboxState.notifications.take(5)) ...[
+                  const Divider(height: 16),
+                  InkWell(
+                    onTap: () async {
+                      await ref
+                          .read(notificationInboxProvider.notifier)
+                          .markRead(item.notificationId);
+                      if (!context.mounted) return;
+                      if (item.relatedEventId != null) {
+                        ref
+                            .read(caregiverUiProvider.notifier)
+                            .selectAlert(item.relatedEventId!);
+                        context.push(RoutePaths.caregiverIncidentDetails);
+                      }
+                    },
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Icon(
+                            item.read
+                                ? AppIcons.notificationsOutlined
+                                : AppIcons.notificationsActive,
+                            size: 18,
+                            color: item.isSimulated
+                                ? AppColors.secondaryAction
+                                : (item.severity ==
+                                          SafetyEventSeverity.critical ||
+                                      item.severity == SafetyEventSeverity.high
+                                  ? AppColors.criticalAction
+                                  : AppColors.primary),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    item.title,
+                                    style: AppTypography.bodySm.copyWith(
+                                      color: AppColors.onSurface,
+                                      fontWeight: item.read
+                                          ? FontWeight.w500
+                                          : FontWeight.w700,
+                                    ),
+                                  ),
+                                  if (item.isSimulated)
+                                    const NwStatusBadge(
+                                      label: 'Simulated',
+                                      tone: NwBadgeTone.neutral,
+                                      showDot: false,
+                                    ),
+                                  if (!item.read)
+                                    const NwStatusBadge(
+                                      label: 'Unread',
+                                      tone: NwBadgeTone.primary,
+                                      showDot: false,
+                                    ),
+                                ],
+                              ),
+                              Text(
+                                '${item.body} • ${DateTimeUtils.formatTime12Hour(item.createdAt.toLocal())}',
+                                style: AppTypography.bodySm.copyWith(
+                                  color: AppColors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,7 +13,10 @@ import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_confirmation_dialog.dart';
 import 'package:nightwatch/features/shared/widgets/nw_status_badge.dart';
 import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
+import 'package:nightwatch/models/domain_enums.dart';
+import 'package:nightwatch/models/notification_model.dart';
 import 'package:nightwatch/models/ui_models.dart';
+import 'package:nightwatch/providers/data_providers.dart';
 import 'package:nightwatch/providers/safety_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
 
@@ -431,6 +436,60 @@ class _IncidentDetailsScreenState extends ConsumerState<IncidentDetailsScreen> {
                             ),
                           ),
                         ],
+                        const SizedBox(height: AppSpacing.lg),
+
+                        Builder(
+                          builder: (context) {
+                            final matchingNotifications = ref
+                                .watch(notificationRepositoryProvider)
+                                .getNotifications()
+                                .where((n) => n.relatedEventId == alert.id)
+                                .toList();
+                            final sampleModel = matchingNotifications.isNotEmpty
+                                ? matchingNotifications.first
+                                : NotificationModel.create(
+                                    userId: 'caregiver_001',
+                                    relatedEventId: alert.id,
+                                    elderlyUserId: alert.lovedOneId,
+                                    caregiverUserId: 'caregiver_001',
+                                    eventType: SafetyEventType.unansweredWelfarePrompt,
+                                    title: alert.title,
+                                    body: alert.summary,
+                                    severity: alert.category == AlertCategory.urgent
+                                        ? SafetyEventSeverity.critical
+                                        : SafetyEventSeverity.high,
+                                  );
+                            final structuredJson = const JsonEncoder.withIndent(
+                              '  ',
+                            ).convert(
+                              ref
+                                  .read(notificationPayloadParserProvider)
+                                  .toStructuredPayload(sampleModel),
+                            );
+                            return NwCard(
+                              borderRadius: AppRadii.xl,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Structured Notification Payload',
+                                    style: AppTypography.titleMd.copyWith(
+                                      color: AppColors.onSurface,
+                                    ),
+                                  ),
+                                  const SizedBox(height: AppSpacing.xs),
+                                  Text(
+                                    structuredJson,
+                                    style: AppTypography.monoMd.copyWith(
+                                      fontSize: 11,
+                                      color: AppColors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
                       ],
                     ),
                   ),

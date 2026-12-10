@@ -273,6 +273,10 @@ class SafetyEngineNotifier extends Notifier<SafetyEngineState> {
     if (ref.mounted) _refreshListsFromStorage();
   }
 
+  void reload() {
+    if (ref.mounted) _refreshListsFromStorage();
+  }
+
   void clearCompletedPrompt() {
     ref.read(safetyMonitoringServiceProvider).clearCompletedPrompt();
     if (ref.mounted) _refreshListsFromStorage();

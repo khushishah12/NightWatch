@@ -12,6 +12,7 @@ import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_status_badge.dart';
 import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
 import 'package:nightwatch/models/ui_models.dart';
+import 'package:nightwatch/providers/caregiver_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
 
 /// Add / Link Loved One screen matching Stitch `add_link_loved_one/code.html`.
@@ -37,35 +38,47 @@ class _AddLovedOneScreenState extends ConsumerState<AddLovedOneScreen> {
     super.dispose();
   }
 
-  void _connectWithCode() {
+  String? _lastConnectionId;
+
+  Future<void> _connectWithCode() async {
     final code = _codeController.text.trim();
     if (code.length < 4) {
       setState(() => _inputError = 'Please enter a valid connection code.');
       return;
     }
+    final created = await ref
+        .read(localConnectionProvider.notifier)
+        .submitCodeRequest(code: code);
+    if (!mounted) return;
     setState(() {
       _inputError = null;
       _stage = ConnectionRequestStatus.sent;
+      _lastConnectionId = created.connectionId;
     });
     ref.read(caregiverUiProvider.notifier).addOutgoingRequest(
       targetLabel: 'Code $code',
-      methodLabel: 'Connection Code',
+      methodLabel: 'Local Connection Code',
     );
   }
 
-  void _inviteByPhone() {
+  Future<void> _inviteByPhone() async {
     final validation = Validators.phoneNumber(_phoneController.text);
     if (validation != null) {
       setState(() => _inputError = validation);
       return;
     }
+    final created = await ref
+        .read(localConnectionProvider.notifier)
+        .submitPhoneRequest(phoneNumber: _phoneController.text.trim());
+    if (!mounted) return;
     setState(() {
       _inputError = null;
       _stage = ConnectionRequestStatus.waiting;
+      _lastConnectionId = created.connectionId;
     });
     ref.read(caregiverUiProvider.notifier).addOutgoingRequest(
       targetLabel: _phoneController.text.trim(),
-      methodLabel: 'Phone Invitation',
+      methodLabel: 'Local Phone Request',
     );
   }
 
@@ -152,7 +165,7 @@ class _AddLovedOneScreenState extends ConsumerState<AddLovedOneScreen> {
                               const SizedBox(width: AppSpacing.sm),
                               Expanded(
                                 child: Text(
-                                  'Monitoring access requires your loved one\'s consent. They will see and approve your request on their phone before any status is shared.',
+                                  'Monitoring access requires your loved one\'s consent. ${LocalConnectionState.localNotice}',
                                   style: AppTypography.bodySm.copyWith(
                                     color: AppColors.onSecondaryContainer,
                                   ),
@@ -379,7 +392,17 @@ class _AddLovedOneScreenState extends ConsumerState<AddLovedOneScreen> {
                                 children: [
                                   Expanded(
                                     child: FilledButton(
-                                      onPressed: () {
+                                      onPressed: () async {
+                                        if (_lastConnectionId != null) {
+                                          await ref
+                                              .read(
+                                                localConnectionProvider.notifier,
+                                              )
+                                              .approveRequest(
+                                                _lastConnectionId!,
+                                              );
+                                        }
+                                        if (!mounted) return;
                                         setState(
                                           () => _stage =
                                               ConnectionRequestStatus.approved,
@@ -403,7 +426,17 @@ class _AddLovedOneScreenState extends ConsumerState<AddLovedOneScreen> {
                                   const SizedBox(width: AppSpacing.sm),
                                   Expanded(
                                     child: FilledButton(
-                                      onPressed: () {
+                                      onPressed: () async {
+                                        if (_lastConnectionId != null) {
+                                          await ref
+                                              .read(
+                                                localConnectionProvider.notifier,
+                                              )
+                                              .rejectRequest(
+                                                _lastConnectionId!,
+                                              );
+                                        }
+                                        if (!mounted) return;
                                         setState(
                                           () => _stage =
                                               ConnectionRequestStatus.declined,
