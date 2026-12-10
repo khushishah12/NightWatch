@@ -10,6 +10,11 @@ import 'package:nightwatch/core/utils/date_time_utils.dart';
 import 'package:nightwatch/features/shared/widgets/nw_button.dart';
 import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
+import 'package:nightwatch/models/check_in_model.dart';
+import 'package:nightwatch/models/domain_enums.dart';
+import 'package:nightwatch/providers/activity_provider.dart';
+import 'package:nightwatch/providers/auth_provider.dart';
+import 'package:nightwatch/providers/data_providers.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
 
 enum _DailyCheckInResult { okay, assistance, callFamily }
@@ -31,7 +36,23 @@ class _DailyCheckInScreenState extends ConsumerState<DailyCheckInScreen> {
       _DailyCheckInResult.assistance => 'Need Assistance',
       _DailyCheckInResult.callFamily => 'Contacted Family',
     };
+    final statusCode = switch (choice) {
+      _DailyCheckInResult.okay => 'okay',
+      _DailyCheckInResult.assistance => 'needs_assistance',
+      _DailyCheckInResult.callFamily => 'contacted_family',
+    };
     ref.read(elderlyUiProvider.notifier).recordCheckIn(responseLabel: label);
+    final userId = ref.read(currentUserProvider)?.id ?? 'elderly_001';
+    ref.read(checkInRepositoryProvider).saveCheckIn(
+      CheckInModel.create(
+        userId: userId,
+        status: statusCode,
+        promptType: 'daily',
+        responseNote: label,
+        dataSource: DataSource.userAction,
+      ),
+    );
+    ref.read(activityRefreshTickProvider.notifier).bump();
     setState(() => _result = choice);
   }
 

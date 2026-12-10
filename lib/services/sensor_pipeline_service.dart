@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:nightwatch/core/configuration/app_config.dart';
 import 'package:nightwatch/core/configuration/sensor_config.dart';
 import 'package:nightwatch/core/constants/app_constants.dart';
@@ -13,6 +11,7 @@ import 'package:nightwatch/repositories/check_in_repository.dart';
 import 'package:nightwatch/repositories/data_sync_repository.dart';
 import 'package:nightwatch/repositories/safety_event_repository.dart';
 import 'package:nightwatch/repositories/sensor_data_repository.dart';
+import 'package:nightwatch/services/activity_analysis_service.dart';
 import 'package:nightwatch/services/json_export_service.dart';
 
 /// Connects raw [SensorReadingModel] batches from `SensorService` to local
@@ -27,13 +26,16 @@ class SensorPipelineService {
     required CheckInRepository checkInRepository,
     required DataSyncRepository dataSyncRepository,
     required JsonExportService jsonExportService,
+    ActivityAnalysisService? activityAnalysisService,
     this.deviceId = 'device_001',
   }) : _sensorRepo = sensorDataRepository,
        _summaryRepo = activitySummaryRepository,
        _eventRepo = safetyEventRepository,
        _checkInRepo = checkInRepository,
        _syncRepo = dataSyncRepository,
-       _exportService = jsonExportService;
+       _exportService = jsonExportService,
+       _activityAnalysisService =
+           activityAnalysisService ?? const ActivityAnalysisService();
 
   final SensorDataRepository _sensorRepo;
   final ActivitySummaryRepository _summaryRepo;
@@ -41,6 +43,7 @@ class SensorPipelineService {
   final CheckInRepository _checkInRepo;
   final DataSyncRepository _syncRepo;
   final JsonExportService _exportService;
+  final ActivityAnalysisService _activityAnalysisService;
   final String deviceId;
 
   /// Persists a batch of real/structured sensor readings into Hive and marks
@@ -71,12 +74,13 @@ class SensorPipelineService {
 
     ActivitySummaryModel? summary;
     if (readings.isNotEmpty) {
-      summary = _summarizeWindow(
+      final analysis = _activityAnalysisService.analyzeWindow(
         userId: userId,
         windowStart: windowStart,
         windowEnd: windowEnd,
         readings: readings,
       );
+      summary = analysis.summary;
       await _summaryRepo.saveSummary(summary);
       await _syncRepo.enqueueRecords(
         recordType: SyncRecordType.activitySummary,
@@ -134,75 +138,5 @@ class SensorPipelineService {
       ),
     );
     return _exportService.exportMonitoringPayload(payload);
-  }
-
-  ActivitySummaryModel _summarizeWindow({
-    required String userId,
-    required DateTime windowStart,
-    required DateTime windowEnd,
-    required List<SensorReadingModel> readings,
-  }) {
-    final accelReadings = readings
-        .where((r) => r.sensorType == SensorType.accelerometer)
-        .toList();
-    final gyroReadings = readings
-        .where((r) => r.sensorType == SensorType.gyroscope)
-        .toList();
-
-    // Accelerometer readings include ~9.81 m/s^2 gravity; deviation from 9.81
-    // plus gyroscope angular rate captures dynamic device movement.
-    double totalLinearDelta = 0;
-    for (final sample in accelReadings) {
-      final mag = math.sqrt(
-        sample.x * sample.x + sample.y * sample.y + sample.z * sample.z,
-      );
-      totalLinearDelta += (mag - 9.81).abs();
-    }
-    final avgAccelDelta =
-        accelReadings.isEmpty ? 0.0 : totalLinearDelta / accelReadings.length;
-
-    double totalGyroMag = 0;
-    for (final sample in gyroReadings) {
-      totalGyroMag += math.sqrt(
-        sample.x * sample.x + sample.y * sample.y + sample.z * sample.z,
-      );
-    }
-    final avgGyro =
-        gyroReadings.isEmpty ? 0.0 : totalGyroMag / gyroReadings.length;
-
-    final movementScore = ((avgAccelDelta * 18.0) + (avgGyro * 15.0)).clamp(
-      0.0,
-      100.0,
-    );
-    final windowSeconds = math.max(
-      1,
-      windowEnd.difference(windowStart).inSeconds,
-    );
-
-    final activityLevel = switch (movementScore) {
-      < 5.0 => ActivityLevel.stationary,
-      < 20.0 => ActivityLevel.low,
-      < 55.0 => ActivityLevel.moderate,
-      _ => ActivityLevel.high,
-    };
-
-    final activeRatio = (movementScore / 100.0).clamp(0.0, 1.0);
-    final activeSeconds = (windowSeconds * activeRatio).round();
-    final stationarySeconds = math.max(0, windowSeconds - activeSeconds);
-
-    final hasRealData = readings.any((r) => !r.isSimulated);
-    final confidence = math.min(1.0, 0.5 + (readings.length / 40.0) * 0.5);
-
-    return ActivitySummaryModel.create(
-      userId: userId,
-      windowStart: windowStart,
-      windowEnd: windowEnd,
-      activityLevel: activityLevel,
-      movementScore: double.parse(movementScore.toStringAsFixed(2)),
-      stationaryDurationSeconds: stationarySeconds,
-      activeDurationSeconds: activeSeconds,
-      classificationConfidence: double.parse(confidence.toStringAsFixed(2)),
-      dataSource: hasRealData ? DataSource.realSensor : DataSource.simulated,
-    );
   }
 }

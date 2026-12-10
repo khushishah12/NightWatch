@@ -11,6 +11,8 @@ import 'package:nightwatch/features/shared/widgets/nw_button.dart';
 import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_text_field.dart';
 import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
+import 'package:nightwatch/models/routine_models.dart';
+import 'package:nightwatch/providers/activity_provider.dart';
 import 'package:nightwatch/providers/settings_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
 
@@ -34,6 +36,7 @@ class _ElderlyProfileSetupScreenState
   late String _selectedActivity;
   late TimeOfDay _wakeTime;
   late TimeOfDay _sleepTime;
+  late TimeOfDay _checkInTime;
 
   static const List<String> _languages = ['English', 'Spanish', 'French'];
   static const List<String> _activityOptions = [
@@ -67,8 +70,16 @@ class _ElderlyProfileSetupScreenState
     _selectedActivity = _activityOptions.contains(uiState.activityPreference)
         ? uiState.activityPreference
         : _activityOptions.first;
-    _wakeTime = const TimeOfDay(hour: 7, minute: 30);
-    _sleepTime = const TimeOfDay(hour: 22, minute: 0);
+    final routine = ref.read(routineConfigProvider);
+    _wakeTime = TimeOfDay(hour: routine.wakeHour, minute: routine.wakeMinute);
+    _sleepTime = TimeOfDay(
+      hour: routine.sleepHour,
+      minute: routine.sleepMinute,
+    );
+    _checkInTime = TimeOfDay(
+      hour: routine.morningCheckInHour,
+      minute: routine.morningCheckInMinute,
+    );
   }
 
   @override
@@ -80,12 +91,19 @@ class _ElderlyProfileSetupScreenState
     super.dispose();
   }
 
-  Future<void> _pickTime({required bool isWake}) async {
-    final initial = isWake ? _wakeTime : _sleepTime;
+  Future<void> _pickTime({
+    required bool isWake,
+    bool isCheckIn = false,
+  }) async {
+    final initial = isCheckIn
+        ? _checkInTime
+        : (isWake ? _wakeTime : _sleepTime);
     final picked = await showTimePicker(context: context, initialTime: initial);
     if (picked == null || !mounted) return;
     setState(() {
-      if (isWake) {
+      if (isCheckIn) {
+        _checkInTime = picked;
+      } else if (isWake) {
         _wakeTime = picked;
       } else {
         _sleepTime = picked;
@@ -93,8 +111,25 @@ class _ElderlyProfileSetupScreenState
     });
   }
 
-  void _saveAndContinue() {
+  Future<void> _saveAndContinue() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    final currentRoutine = ref.read(routineConfigProvider);
+    await ref
+        .read(routineConfigProvider.notifier)
+        .updateRoutine(
+          currentRoutine.copyWith(
+            wakeHour: _wakeTime.hour,
+            wakeMinute: _wakeTime.minute,
+            sleepHour: _sleepTime.hour,
+            sleepMinute: _sleepTime.minute,
+            morningCheckInHour: _checkInTime.hour,
+            morningCheckInMinute: _checkInTime.minute,
+            usualActivityPreference: UsualActivityPreference.fromIdOrLabel(
+              _selectedActivity,
+            ),
+          ),
+        );
+    if (!mounted) return;
     ref.read(elderlyUiProvider.notifier).updateProfile(
       name: _nameController.text,
       ageOrYear: _ageController.text,
@@ -102,12 +137,13 @@ class _ElderlyProfileSetupScreenState
       wakeTime: _wakeTime.format(context),
       sleepTime: _sleepTime.format(context),
     );
-    ref
+    await ref
         .read(appSettingsProvider.notifier)
         .setPreferredLanguage(_selectedLanguage);
+    if (!mounted) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('Profile details saved.')));
+    ).showSnackBar(const SnackBar(content: Text('Profile and routine saved.')));
     if (context.canPop()) {
       context.pop();
     } else {
@@ -414,6 +450,13 @@ class _ElderlyProfileSetupScreenState
                                       ),
                                     ),
                                   ],
+                                ),
+                                const SizedBox(height: AppSpacing.md),
+                                _TimeTile(
+                                  label: 'Expected daily check-in time',
+                                  value: _checkInTime.format(context),
+                                  onTap: () =>
+                                      _pickTime(isWake: false, isCheckIn: true),
                                 ),
                                 const SizedBox(height: AppSpacing.md),
                                 Text(

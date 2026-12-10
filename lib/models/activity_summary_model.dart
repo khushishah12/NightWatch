@@ -15,6 +15,9 @@ class ActivitySummaryModel {
     required this.activeDurationSeconds,
     required this.classificationConfidence,
     required this.dataSource,
+    this.sampleCount = 0,
+    this.reliabilityIndicator = 'low',
+    this.isEstimatedMetric = true,
   });
 
   factory ActivitySummaryModel.create({
@@ -28,6 +31,9 @@ class ActivitySummaryModel {
     required int activeDurationSeconds,
     required double classificationConfidence,
     required DataSource dataSource,
+    int sampleCount = 0,
+    String? reliabilityIndicator,
+    bool isEstimatedMetric = true,
   }) {
     final startUtc = windowStart.toUtc();
     final endUtc = windowEnd.toUtc();
@@ -51,6 +57,12 @@ class ActivitySummaryModel {
         'classification_confidence must be between 0.0 and 1.0.',
       );
     }
+    final resolvedReliability =
+        reliabilityIndicator ??
+        (classificationConfidence >= 0.8
+            ? 'high'
+            : (classificationConfidence >= 0.55 ? 'moderate' : 'low'));
+
     return ActivitySummaryModel(
       summaryId: ModelValidation.ensureUniqueId(summaryId),
       userId: ModelValidation.assertNonEmpty(userId, 'user_id'),
@@ -62,6 +74,9 @@ class ActivitySummaryModel {
       activeDurationSeconds: activeDurationSeconds,
       classificationConfidence: classificationConfidence,
       dataSource: dataSource,
+      sampleCount: sampleCount < 0 ? 0 : sampleCount,
+      reliabilityIndicator: resolvedReliability,
+      isEstimatedMetric: isEstimatedMetric,
     );
   }
 
@@ -75,6 +90,9 @@ class ActivitySummaryModel {
   final int activeDurationSeconds;
   final double classificationConfidence;
   final DataSource dataSource;
+  final int sampleCount;
+  final String reliabilityIndicator;
+  final bool isEstimatedMetric;
 
   Map<String, dynamic> toJson() {
     return {
@@ -88,6 +106,9 @@ class ActivitySummaryModel {
       'active_duration_seconds': activeDurationSeconds,
       'classification_confidence': classificationConfidence,
       'data_source': dataSource.id,
+      'sample_count': sampleCount,
+      'reliability_indicator': reliabilityIndicator,
+      'is_estimated_metric': isEstimatedMetric,
     };
   }
 
@@ -99,6 +120,12 @@ class ActivitySummaryModel {
         'window_end must not be earlier than window_start.',
       );
     }
+    final confidence = ModelValidation.requireDouble(
+      json,
+      'classification_confidence',
+      min: 0.0,
+      max: 1.0,
+    );
     return ActivitySummaryModel(
       summaryId: ModelValidation.requireString(json, 'summary_id'),
       userId: ModelValidation.requireString(json, 'user_id'),
@@ -122,15 +149,18 @@ class ActivitySummaryModel {
         'active_duration_seconds',
         min: 0,
       ),
-      classificationConfidence: ModelValidation.requireDouble(
-        json,
-        'classification_confidence',
-        min: 0.0,
-        max: 1.0,
-      ),
+      classificationConfidence: confidence,
       dataSource: DataSource.fromId(
         ModelValidation.requireString(json, 'data_source'),
       ),
+      sampleCount: ModelValidation.optionalInt(json, 'sample_count', min: 0) ?? 0,
+      reliabilityIndicator:
+          ModelValidation.optionalString(json, 'reliability_indicator') ??
+          (confidence >= 0.8
+              ? 'high'
+              : (confidence >= 0.55 ? 'moderate' : 'low')),
+      isEstimatedMetric:
+          ModelValidation.optionalBool(json, 'is_estimated_metric') ?? true,
     );
   }
 }

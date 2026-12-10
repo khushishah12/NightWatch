@@ -10,6 +10,7 @@ import 'package:nightwatch/data/demo_data.dart';
 import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_status_badge.dart';
 import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
+import 'package:nightwatch/providers/activity_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
 
 enum _HistoryRange {
@@ -37,6 +38,7 @@ class _ActivityHistoryScreenState extends ConsumerState<ActivityHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final person = ref.watch(caregiverUiProvider).selectedLovedOne;
+    final digest = ref.watch(caregiverActivityDigestProvider('elderly_001'));
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -131,7 +133,7 @@ class _ActivityHistoryScreenState extends ConsumerState<ActivityHistoryScreen> {
                         ),
                         const SizedBox(height: AppSpacing.lg),
 
-                        // Disclaimer
+                        // Disclaimer & Data Provenance
                         Container(
                           padding: const EdgeInsets.all(AppSpacing.md),
                           decoration: BoxDecoration(
@@ -151,7 +153,9 @@ class _ActivityHistoryScreenState extends ConsumerState<ActivityHistoryScreen> {
                               const SizedBox(width: AppSpacing.sm),
                               Expanded(
                                 child: Text(
-                                  'Activity insights are estimates from smartphone-based signals and should not be interpreted as medical measurements.',
+                                  digest.hasAnyActivityData
+                                      ? 'Showing ${digest.summaries.length} summarized smartphone activity windows (Routine: ${digest.evaluation.status.label}). Raw sensor streams remain private to the elderly device.'
+                                      : 'Activity insights are estimates from smartphone-based signals and should not be interpreted as medical measurements. Currently displaying Stitch demo preview bars until live summaries sync.',
                                   style: AppTypography.bodySm.copyWith(
                                     color: AppColors.onPrimaryContainer,
                                   ),

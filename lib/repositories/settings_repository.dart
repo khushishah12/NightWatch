@@ -1,6 +1,10 @@
+import 'dart:convert';
+
 import 'package:nightwatch/core/configuration/sensor_config.dart';
 import 'package:nightwatch/core/constants/app_constants.dart';
 import 'package:nightwatch/models/app_settings.dart';
+import 'package:nightwatch/models/model_validation.dart';
+import 'package:nightwatch/models/routine_models.dart';
 import 'package:nightwatch/models/user_role.dart';
 import 'package:nightwatch/storage/local_storage_service.dart';
 
@@ -106,5 +110,31 @@ class SettingsRepository {
       AppConstants.keySensorCollectionEnabled,
       config.sensorCollectionEnabled,
     );
+  }
+
+  RoutineConfigModel loadRoutineConfig() {
+    final raw = _storage.readSetting<String>(AppConstants.keyRoutineConfigJson);
+    if (raw != null && raw.trim().isNotEmpty) {
+      try {
+        final decoded = ModelValidation.coerceMap(jsonDecode(raw));
+        return RoutineConfigModel.fromJson(decoded);
+      } catch (_) {
+        // Fallback safely to defaults if malformed.
+      }
+    }
+    return RoutineConfigModel(
+      sleepHour:
+          _storage.readSetting<int>(AppConstants.keySleepStartHour) ?? 22,
+      wakeHour: _storage.readSetting<int>(AppConstants.keySleepEndHour) ?? 7,
+    );
+  }
+
+  Future<void> saveRoutineConfig(RoutineConfigModel config) async {
+    await _storage.writeSetting(
+      AppConstants.keyRoutineConfigJson,
+      jsonEncode(config.toJson()),
+    );
+    await _storage.writeSetting(AppConstants.keySleepStartHour, config.sleepHour);
+    await _storage.writeSetting(AppConstants.keySleepEndHour, config.wakeHour);
   }
 }

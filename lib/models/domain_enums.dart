@@ -34,20 +34,34 @@ enum SensorType {
 }
 
 enum ActivityLevel {
-  stationary('stationary'),
-  low('low'),
-  moderate('moderate'),
-  high('high'),
-  unknown('unknown');
+  stationary('STATIONARY', 'Stationary'),
+  lowMovement('LOW_MOVEMENT', 'Low Movement'),
+  moderateMovement('MODERATE_MOVEMENT', 'Moderate Movement'),
+  highMovement('HIGH_MOVEMENT', 'High Movement'),
+  suddenMovement('SUDDEN_MOVEMENT', 'Sudden Movement'),
+  unknown('UNKNOWN', 'Unknown');
 
-  const ActivityLevel(this.id);
+  const ActivityLevel(this.id, this.displayLabel);
   final String id;
+  final String displayLabel;
+
+  /// Backwards-compatible aliases for Phase 3/4 callers.
+  static const ActivityLevel low = lowMovement;
+  static const ActivityLevel moderate = moderateMovement;
+  static const ActivityLevel high = highMovement;
 
   static ActivityLevel fromId(String? id) {
+    final normalized = id?.trim().toUpperCase();
     for (final value in values) {
-      if (value.id == id) return value;
+      if (value.id == normalized) return value;
     }
-    throw FormatException('Unsupported activity_level value: $id');
+    return switch (normalized) {
+      'LOW' => lowMovement,
+      'MODERATE' => moderateMovement,
+      'HIGH' => highMovement,
+      'SUDDEN' => suddenMovement,
+      _ => throw FormatException('Unsupported activity_level value: $id'),
+    };
   }
 }
 

@@ -11,6 +11,7 @@ import 'package:nightwatch/features/shared/widgets/nw_button.dart';
 import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_status_badge.dart';
 import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
+import 'package:nightwatch/providers/activity_provider.dart';
 import 'package:nightwatch/providers/sensor_provider.dart';
 import 'package:nightwatch/providers/settings_provider.dart';
 import 'package:nightwatch/providers/storage_provider.dart';
@@ -26,6 +27,7 @@ class ElderlyMonitoringStatusScreen extends ConsumerWidget {
     final settings = ref.watch(appSettingsProvider);
     final permState = ref.watch(permissionsUiProvider);
     final sensorState = ref.watch(sensorControllerProvider);
+    final routineEval = ref.watch(elderlyRoutineEvaluationProvider);
     final appConfig = ref.watch(appConfigProvider);
     final isPaused = settings.monitoringPaused;
     final isActivelyCollecting = !isPaused && sensorState.monitoringActive;
@@ -197,6 +199,14 @@ class ElderlyMonitoringStatusScreen extends ConsumerWidget {
                                       )
                                     : 'None yet',
                                 ok: sensorState.lastSensorUpdateAt != null,
+                              ),
+                              const Divider(height: 24),
+                              _ReadinessRow(
+                                label: 'Latest Activity & Routine',
+                                status: routineEval.hasAnyActivityData
+                                    ? '${routineEval.latestActivityLevel.displayLabel} (${routineEval.status.label})'
+                                    : routineEval.status.label,
+                                ok: routineEval.candidates.isEmpty,
                               ),
                             ],
                           ),

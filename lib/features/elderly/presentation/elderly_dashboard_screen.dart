@@ -11,7 +11,11 @@ import 'package:nightwatch/core/utils/date_time_utils.dart';
 import 'package:nightwatch/features/shared/widgets/nw_button.dart';
 import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_status_badge.dart';
+import 'package:nightwatch/models/check_in_model.dart';
+import 'package:nightwatch/models/domain_enums.dart';
+import 'package:nightwatch/providers/activity_provider.dart';
 import 'package:nightwatch/providers/auth_provider.dart';
+import 'package:nightwatch/providers/data_providers.dart';
 import 'package:nightwatch/providers/sensor_provider.dart';
 import 'package:nightwatch/providers/settings_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
@@ -28,6 +32,7 @@ class ElderlyDashboardScreen extends ConsumerWidget {
     final elderlyState = ref.watch(elderlyUiProvider);
     final sensorState = ref.watch(sensorControllerProvider);
     final sensorConfig = ref.watch(sensorConfigProvider);
+    final routineEval = ref.watch(elderlyRoutineEvaluationProvider);
     final firstName = user != null && user.fullName.trim().isNotEmpty
         ? user.firstName
         : elderlyState.profileName.split(' ').first;
@@ -331,6 +336,17 @@ class ElderlyDashboardScreen extends ConsumerWidget {
           textStyle: AppTypography.titleLg,
           onPressed: () {
             ref.read(elderlyUiProvider.notifier).recordCheckIn();
+            final checkInUserId = user?.id ?? 'elderly_001';
+            ref.read(checkInRepositoryProvider).saveCheckIn(
+              CheckInModel.create(
+                userId: checkInUserId,
+                status: 'okay',
+                promptType: 'manual',
+                responseNote: 'I\'m Okay home button',
+                dataSource: DataSource.userAction,
+              ),
+            );
+            ref.read(activityRefreshTickProvider.notifier).bump();
           },
         ),
         const SizedBox(height: AppSpacing.md),
@@ -408,6 +424,13 @@ class ElderlyDashboardScreen extends ConsumerWidget {
               const SizedBox(height: 2),
               Text(
                 'Collection Status: ${sensorState.collectionStatus.label} • Permission: ${sensorState.activityPermission.label}',
+                style: AppTypography.bodySm.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Activity: ${routineEval.hasAnyActivityData ? routineEval.latestActivityLevel.displayLabel : 'Awaiting samples'} • Routine: ${routineEval.status.label}',
                 style: AppTypography.bodySm.copyWith(
                   color: AppColors.onSurfaceVariant,
                 ),

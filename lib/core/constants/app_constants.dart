@@ -41,6 +41,7 @@ abstract final class AppConstants {
       'sensor_aggregation_interval_sec';
   static const String keySensorMaxBatchSize = 'sensor_max_batch_size';
   static const String keySensorCollectionEnabled = 'sensor_collection_enabled';
+  static const String keyRoutineConfigJson = 'routine_config_json';
 
   // Background monitoring & foreground service notification constants
   static const String foregroundNotificationChannelId =
