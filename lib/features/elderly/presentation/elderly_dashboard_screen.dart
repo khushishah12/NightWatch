@@ -16,6 +16,7 @@ import 'package:nightwatch/models/domain_enums.dart';
 import 'package:nightwatch/providers/activity_provider.dart';
 import 'package:nightwatch/providers/auth_provider.dart';
 import 'package:nightwatch/providers/data_providers.dart';
+import 'package:nightwatch/providers/safety_provider.dart';
 import 'package:nightwatch/providers/sensor_provider.dart';
 import 'package:nightwatch/providers/settings_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
@@ -33,6 +34,8 @@ class ElderlyDashboardScreen extends ConsumerWidget {
     final sensorState = ref.watch(sensorControllerProvider);
     final sensorConfig = ref.watch(sensorConfigProvider);
     final routineEval = ref.watch(elderlyRoutineEvaluationProvider);
+    final safetyState = ref.watch(safetyEngineProvider);
+    final activePrompt = safetyState.activeWelfarePrompt;
     final firstName = user != null && user.fullName.trim().isNotEmpty
         ? user.firstName
         : elderlyState.profileName.split(' ').first;
@@ -290,6 +293,61 @@ class ElderlyDashboardScreen extends ConsumerWidget {
           ),
         ),
 
+        if (activePrompt != null && activePrompt.isPending) ...[
+          const SizedBox(height: AppSpacing.md),
+          NwCard(
+            borderColor: AppColors.warning.withValues(alpha: 0.7),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      AppIcons.wavingHand,
+                      color: AppColors.onWarningContainer,
+                      size: 24,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        activePrompt.promptMessage,
+                        style: AppTypography.titleMd.copyWith(
+                          color: AppColors.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'NightWatch detected ${activePrompt.triggerEventType.displayLabel}. Let us know you are okay.',
+                  style: AppTypography.bodySm.copyWith(
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    FilledButton(
+                      onPressed: () =>
+                          context.push(RoutePaths.elderlyWelfareCheck),
+                      child: const Text('Respond Now'),
+                    ),
+                    FilledButton.tonal(
+                      onPressed: () => ref
+                          .read(safetyEngineProvider.notifier)
+                          .respondOkay(),
+                      child: const Text('I\'m Okay'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+
         if (elderlyState.checkedInRecently) ...[
           const SizedBox(height: AppSpacing.md),
           Container(
@@ -431,6 +489,13 @@ class ElderlyDashboardScreen extends ConsumerWidget {
               const SizedBox(height: 2),
               Text(
                 'Activity: ${routineEval.hasAnyActivityData ? routineEval.latestActivityLevel.displayLabel : 'Awaiting samples'} • Routine: ${routineEval.status.label}',
+                style: AppTypography.bodySm.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Reliability: ${safetyState.reliabilityStatus.summaryLabel}',
                 style: AppTypography.bodySm.copyWith(
                   color: AppColors.onSurfaceVariant,
                 ),

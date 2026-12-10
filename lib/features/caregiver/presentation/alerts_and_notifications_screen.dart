@@ -10,6 +10,7 @@ import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_state_views.dart';
 import 'package:nightwatch/features/shared/widgets/nw_status_badge.dart';
 import 'package:nightwatch/models/ui_models.dart';
+import 'package:nightwatch/providers/safety_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
 
 enum _AlertFilter {
@@ -37,8 +38,9 @@ class _AlertsAndNotificationsScreenState
 
   @override
   Widget build(BuildContext context) {
-    final caregiverState = ref.watch(caregiverUiProvider);
-    final filteredAlerts = caregiverState.alerts.where((alert) {
+    final allAlerts = ref.watch(allSafetyAlertsProvider);
+    final safetyState = ref.watch(safetyEngineProvider);
+    final filteredAlerts = allAlerts.where((alert) {
       return switch (_filter) {
         _AlertFilter.all => true,
         _AlertFilter.urgent => alert.category == AlertCategory.urgent,
@@ -115,6 +117,32 @@ class _AlertsAndNotificationsScreenState
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
+
+        if (safetyState.queuedNotifications.isNotEmpty) ...[
+          NwCard(
+            backgroundColor: AppColors.primaryContainer.withValues(alpha: 0.45),
+            borderColor: AppColors.primary.withValues(alpha: 0.3),
+            child: Row(
+              children: [
+                const Icon(
+                  AppIcons.notificationsFilled,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    'Local Caregiver Queue: ${safetyState.queuedNotifications.length} alert(s) ready for family review',
+                    style: AppTypography.bodySm.copyWith(
+                      color: AppColors.onSurface,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
 
         if (filteredAlerts.isEmpty)
           NwEmptyState(

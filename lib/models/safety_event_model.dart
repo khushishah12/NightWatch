@@ -15,6 +15,13 @@ class SafetyEventModel {
     this.acknowledged = false,
     this.resolved = false,
     required this.dataSource,
+    this.requiresCaregiverAttention = false,
+    this.deduplicationKey,
+    this.relatedEventId,
+    this.welfareCheckResponse,
+    this.welfareCheckRespondedAt,
+    this.acknowledgedAt,
+    this.resolvedAt,
   });
 
   factory SafetyEventModel.create({
@@ -28,6 +35,13 @@ class SafetyEventModel {
     bool acknowledged = false,
     bool resolved = false,
     required DataSource dataSource,
+    bool requiresCaregiverAttention = false,
+    String? deduplicationKey,
+    String? relatedEventId,
+    String? welfareCheckResponse,
+    DateTime? welfareCheckRespondedAt,
+    DateTime? acknowledgedAt,
+    DateTime? resolvedAt,
   }) {
     return SafetyEventModel(
       eventId: ModelValidation.ensureUniqueId(eventId),
@@ -43,6 +57,13 @@ class SafetyEventModel {
       acknowledged: acknowledged,
       resolved: resolved,
       dataSource: dataSource,
+      requiresCaregiverAttention: requiresCaregiverAttention,
+      deduplicationKey: deduplicationKey?.trim(),
+      relatedEventId: relatedEventId?.trim(),
+      welfareCheckResponse: welfareCheckResponse?.trim(),
+      welfareCheckRespondedAt: welfareCheckRespondedAt?.toUtc(),
+      acknowledgedAt: acknowledgedAt?.toUtc(),
+      resolvedAt: resolvedAt?.toUtc(),
     );
   }
 
@@ -56,6 +77,13 @@ class SafetyEventModel {
   final bool acknowledged;
   final bool resolved;
   final DataSource dataSource;
+  final bool requiresCaregiverAttention;
+  final String? deduplicationKey;
+  final String? relatedEventId;
+  final String? welfareCheckResponse;
+  final DateTime? welfareCheckRespondedAt;
+  final DateTime? acknowledgedAt;
+  final DateTime? resolvedAt;
 
   SafetyEventModel copyWith({
     String? eventId,
@@ -68,6 +96,13 @@ class SafetyEventModel {
     bool? acknowledged,
     bool? resolved,
     DataSource? dataSource,
+    bool? requiresCaregiverAttention,
+    String? deduplicationKey,
+    String? relatedEventId,
+    String? welfareCheckResponse,
+    DateTime? welfareCheckRespondedAt,
+    DateTime? acknowledgedAt,
+    DateTime? resolvedAt,
   }) {
     return SafetyEventModel(
       eventId: eventId ?? this.eventId,
@@ -80,6 +115,15 @@ class SafetyEventModel {
       acknowledged: acknowledged ?? this.acknowledged,
       resolved: resolved ?? this.resolved,
       dataSource: dataSource ?? this.dataSource,
+      requiresCaregiverAttention:
+          requiresCaregiverAttention ?? this.requiresCaregiverAttention,
+      deduplicationKey: deduplicationKey ?? this.deduplicationKey,
+      relatedEventId: relatedEventId ?? this.relatedEventId,
+      welfareCheckResponse: welfareCheckResponse ?? this.welfareCheckResponse,
+      welfareCheckRespondedAt:
+          welfareCheckRespondedAt ?? this.welfareCheckRespondedAt,
+      acknowledgedAt: acknowledgedAt ?? this.acknowledgedAt,
+      resolvedAt: resolvedAt ?? this.resolvedAt,
     );
   }
 
@@ -95,6 +139,19 @@ class SafetyEventModel {
       'acknowledged': acknowledged,
       'resolved': resolved,
       'data_source': dataSource.id,
+      'requires_caregiver_attention': requiresCaregiverAttention,
+      if (deduplicationKey != null) 'deduplication_key': deduplicationKey,
+      if (relatedEventId != null) 'related_event_id': relatedEventId,
+      if (welfareCheckResponse != null)
+        'welfare_check_response': welfareCheckResponse,
+      if (welfareCheckRespondedAt != null)
+        'welfare_check_responded_at': DateTimeUtils.toUtcIsoString(
+          welfareCheckRespondedAt!,
+        ),
+      if (acknowledgedAt != null)
+        'acknowledged_at': DateTimeUtils.toUtcIsoString(acknowledgedAt!),
+      if (resolvedAt != null)
+        'resolved_at': DateTimeUtils.toUtcIsoString(resolvedAt!),
     };
   }
 
@@ -124,6 +181,26 @@ class SafetyEventModel {
       dataSource: DataSource.fromId(
         ModelValidation.requireString(json, 'data_source'),
       ),
+      requiresCaregiverAttention: ModelValidation.requireBool(
+        json,
+        'requires_caregiver_attention',
+        defaultValue: false,
+      ),
+      deduplicationKey: ModelValidation.optionalString(json, 'deduplication_key'),
+      relatedEventId: ModelValidation.optionalString(json, 'related_event_id'),
+      welfareCheckResponse: ModelValidation.optionalString(
+        json,
+        'welfare_check_response',
+      ),
+      welfareCheckRespondedAt: ModelValidation.optionalDateTimeUtc(
+        json,
+        'welfare_check_responded_at',
+      ),
+      acknowledgedAt: ModelValidation.optionalDateTimeUtc(
+        json,
+        'acknowledged_at',
+      ),
+      resolvedAt: ModelValidation.optionalDateTimeUtc(json, 'resolved_at'),
     );
   }
 }

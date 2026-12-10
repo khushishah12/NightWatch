@@ -12,6 +12,7 @@ import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_status_badge.dart';
 import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
 import 'package:nightwatch/providers/activity_provider.dart';
+import 'package:nightwatch/providers/safety_provider.dart';
 import 'package:nightwatch/providers/sensor_provider.dart';
 import 'package:nightwatch/providers/settings_provider.dart';
 import 'package:nightwatch/providers/storage_provider.dart';
@@ -28,6 +29,7 @@ class ElderlyMonitoringStatusScreen extends ConsumerWidget {
     final permState = ref.watch(permissionsUiProvider);
     final sensorState = ref.watch(sensorControllerProvider);
     final routineEval = ref.watch(elderlyRoutineEvaluationProvider);
+    final safetyState = ref.watch(safetyEngineProvider);
     final appConfig = ref.watch(appConfigProvider);
     final isPaused = settings.monitoringPaused;
     final isActivelyCollecting = !isPaused && sensorState.monitoringActive;
@@ -207,6 +209,19 @@ class ElderlyMonitoringStatusScreen extends ConsumerWidget {
                                     ? '${routineEval.latestActivityLevel.displayLabel} (${routineEval.status.label})'
                                     : routineEval.status.label,
                                 ok: routineEval.candidates.isEmpty,
+                              ),
+                              const Divider(height: 24),
+                              _ReadinessRow(
+                                label: 'Safety Engine Reliability',
+                                status: safetyState.reliabilityStatus.summaryLabel,
+                                ok: safetyState.reliabilityStatus.isReliable,
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                '${safetyState.reliabilityStatus.detailMessage} Recorded safety events: ${safetyState.events.length}. Missing readings are never treated as an emergency.',
+                                style: AppTypography.bodySm.copyWith(
+                                  color: AppColors.onSurfaceVariant,
+                                ),
                               ),
                             ],
                           ),

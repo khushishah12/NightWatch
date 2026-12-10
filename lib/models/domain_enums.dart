@@ -66,22 +66,42 @@ enum ActivityLevel {
 }
 
 enum SafetyEventType {
-  sosTriggered('sos_triggered'),
-  fallSuspected('fall_suspected'),
-  prolongedInactivity('prolonged_inactivity'),
-  welfareCheckMissed('welfare_check_missed'),
-  welfareCheckAnswered('welfare_check_answered'),
-  deviceOffline('device_offline'),
-  monitoringPaused('monitoring_paused');
+  possibleFallLikeEvent('POSSIBLE_FALL_LIKE_EVENT', 'Possible Fall-Like Event'),
+  unusualInactivity('UNUSUAL_INACTIVITY', 'Unusual Inactivity'),
+  routineDeviation('ROUTINE_DEVIATION', 'Routine Deviation'),
+  missedCheckIn('MISSED_CHECK_IN', 'Missed Check-in'),
+  unansweredWelfarePrompt(
+    'UNANSWERED_WELFARE_PROMPT',
+    'Unanswered Welfare Prompt',
+  ),
+  deviceOffline('DEVICE_OFFLINE', 'Device Offline'),
+  monitoringUnavailable('MONITORING_UNAVAILABLE', 'Monitoring Unavailable'),
+  emergencySos('EMERGENCY_SOS', 'Emergency SOS'),
+  welfareCheckAnswered('WELFARE_CHECK_ANSWERED', 'Welfare Check Answered'),
+  monitoringPaused('MONITORING_PAUSED', 'Monitoring Paused');
 
-  const SafetyEventType(this.id);
+  const SafetyEventType(this.id, this.displayLabel);
   final String id;
+  final String displayLabel;
+
+  /// Backwards-compatible aliases preserved for Phase 3–5 callers.
+  static const SafetyEventType sosTriggered = emergencySos;
+  static const SafetyEventType fallSuspected = possibleFallLikeEvent;
+  static const SafetyEventType prolongedInactivity = unusualInactivity;
+  static const SafetyEventType welfareCheckMissed = missedCheckIn;
 
   static SafetyEventType fromId(String? id) {
+    final normalized = id?.trim().toUpperCase();
     for (final value in values) {
-      if (value.id == id) return value;
+      if (value.id == normalized) return value;
     }
-    throw FormatException('Unsupported event_type value: $id');
+    return switch (normalized) {
+      'SOS_TRIGGERED' => emergencySos,
+      'FALL_SUSPECTED' => possibleFallLikeEvent,
+      'PROLONGED_INACTIVITY' => unusualInactivity,
+      'WELFARE_CHECK_MISSED' => missedCheckIn,
+      _ => throw FormatException('Unsupported event_type value: $id'),
+    };
   }
 }
 

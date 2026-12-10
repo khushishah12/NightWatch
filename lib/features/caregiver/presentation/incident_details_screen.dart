@@ -12,6 +12,7 @@ import 'package:nightwatch/features/shared/widgets/nw_confirmation_dialog.dart';
 import 'package:nightwatch/features/shared/widgets/nw_status_badge.dart';
 import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
 import 'package:nightwatch/models/ui_models.dart';
+import 'package:nightwatch/providers/safety_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
 
 /// Incident Details screen matching Stitch `incident_details/code.html`.
@@ -35,14 +36,27 @@ class _IncidentDetailsScreenState extends ConsumerState<IncidentDetailsScreen> {
       confirmLabel: 'Yes, Mark Resolved',
     );
     if (!mounted || !confirmed) return;
-    ref.read(caregiverUiProvider.notifier).resolveAlert(alert.id);
+    final isRealEvent = ref
+        .read(safetyEngineProvider)
+        .events
+        .any((e) => e.eventId == alert.id);
+    if (isRealEvent) {
+      await ref.read(safetyEngineProvider.notifier).resolveEvent(alert.id);
+    } else {
+      ref.read(caregiverUiProvider.notifier).resolveAlert(alert.id);
+    }
+    if (!mounted) return;
     setState(() => _feedback = 'Incident marked as resolved.');
   }
 
   @override
   Widget build(BuildContext context) {
     final caregiverState = ref.watch(caregiverUiProvider);
-    final alert = caregiverState.selectedAlert;
+    final allAlerts = ref.watch(allSafetyAlertsProvider);
+    final alert = allAlerts.firstWhere(
+      (a) => a.id == caregiverState.selectedAlertId,
+      orElse: () => caregiverState.selectedAlert,
+    );
     final initials = alert.lovedOneName
         .split(' ')
         .where((p) => p.isNotEmpty)
@@ -342,10 +356,23 @@ class _IncidentDetailsScreenState extends ConsumerState<IncidentDetailsScreen> {
                               child: FilledButton(
                                 onPressed: alert.acknowledged
                                     ? null
-                                    : () {
-                                        ref
-                                            .read(caregiverUiProvider.notifier)
-                                            .acknowledgeAlert(alert.id);
+                                    : () async {
+                                        final isRealEvent = ref
+                                            .read(safetyEngineProvider)
+                                            .events
+                                            .any((e) => e.eventId == alert.id);
+                                        if (isRealEvent) {
+                                          await ref
+                                              .read(
+                                                safetyEngineProvider.notifier,
+                                              )
+                                              .acknowledgeEvent(alert.id);
+                                        } else {
+                                          ref
+                                              .read(caregiverUiProvider.notifier)
+                                              .acknowledgeAlert(alert.id);
+                                        }
+                                        if (!mounted) return;
                                         setState(
                                           () => _feedback =
                                               'Alert marked as acknowledged.',

@@ -9,6 +9,7 @@ import 'package:nightwatch/core/theme/app_typography.dart';
 import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_confirmation_dialog.dart';
 import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
+import 'package:nightwatch/providers/safety_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
 
 /// Emergency SOS screen matching Stitch `emergency_sos/code.html`.
@@ -33,8 +34,13 @@ class _EmergencySosScreenState extends ConsumerState<EmergencySosScreen> {
       isDestructive: true,
     );
     if (!mounted || !confirmed) return;
+    final event = await ref
+        .read(safetyEngineProvider.notifier)
+        .triggerEmergencySos();
+    if (!mounted) return;
     setState(() {
-      _statusMessage = 'Emergency alert sent to $contactSummary.';
+      _statusMessage =
+          'Emergency alert (${event.eventType.id}) saved locally and queued for $contactSummary.';
     });
   }
 

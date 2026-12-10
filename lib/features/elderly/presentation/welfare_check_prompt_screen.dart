@@ -11,9 +11,13 @@ import 'package:nightwatch/core/theme/app_typography.dart';
 import 'package:nightwatch/features/shared/widgets/nw_button.dart';
 import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
+import 'package:nightwatch/models/ui_models.dart';
+import 'package:nightwatch/providers/safety_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
+import 'package:nightwatch/services/safety_monitoring_service.dart';
 
-/// Welfare check prompt screen matching Stitch `welfare_check_prompt/code.html`.
+/// Welfare check prompt screen matching Stitch `welfare_check_prompt/code.html`
+/// connected to [SafetyEngineNotifier].
 class WelfareCheckPromptScreen extends ConsumerStatefulWidget {
   const WelfareCheckPromptScreen({super.key});
 
@@ -24,21 +28,45 @@ class WelfareCheckPromptScreen extends ConsumerStatefulWidget {
 
 class _WelfareCheckPromptScreenState
     extends ConsumerState<WelfareCheckPromptScreen> {
-  static const int _initialSeconds = 165; // 02:45 matching Stitch prototype
-  int _remainingSeconds = _initialSeconds;
+  static const int _fallbackSeconds = 165;
+  int _remainingSeconds = _fallbackSeconds;
   Timer? _timer;
-  bool _confirmedOkay = false;
   bool _callingFamily = false;
+  bool _localOkay = false;
+  bool _localNeedsHelp = false;
 
   @override
   void initState() {
     super.initState();
+    Future.microtask(() async {
+      if (!mounted) return;
+      final safetyState = ref.read(safetyEngineProvider);
+      if (safetyState.activeWelfarePrompt == null) {
+        await ref
+            .read(safetyEngineProvider.notifier)
+            .openWelfarePromptForEvent();
+      }
+      if (!mounted) return;
+      final session = ref.read(safetyEngineProvider).activeWelfarePrompt;
+      if (session != null) {
+        setState(() {
+          _remainingSeconds = session.remainingSecondsAt(DateTime.now());
+        });
+      }
+    });
+
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) return;
+      final session = ref.read(safetyEngineProvider).activeWelfarePrompt;
+      if (session != null && !session.isPending) {
+        timer.cancel();
+        return;
+      }
       if (_remainingSeconds > 0) {
         setState(() => _remainingSeconds--);
       } else {
         timer.cancel();
+        ref.read(safetyEngineProvider.notifier).checkWelfareTimeout();
       }
     });
   }
@@ -55,15 +83,45 @@ class _WelfareCheckPromptScreenState
     return '$mins:$secs';
   }
 
-  void _confirmOkay() {
+  Future<void> _confirmOkay() async {
     _timer?.cancel();
-    ref.read(elderlyUiProvider.notifier).recordCheckIn(responseLabel: 'I\'m Okay');
-    setState(() => _confirmedOkay = true);
+    await ref.read(safetyEngineProvider.notifier).respondOkay();
+    if (!mounted) return;
+    setState(() {
+      _localOkay = true;
+      _localNeedsHelp = false;
+      _callingFamily = false;
+    });
+  }
+
+  Future<void> _requestHelp() async {
+    _timer?.cancel();
+    await ref.read(safetyEngineProvider.notifier).respondNeedsHelp();
+    if (!mounted) return;
+    setState(() {
+      _localNeedsHelp = true;
+      _localOkay = false;
+    });
+  }
+
+  Future<void> _callFamily() async {
+    await ref.read(safetyEngineProvider.notifier).respondCallFamily();
+    if (!mounted) return;
+    setState(() => _callingFamily = true);
   }
 
   @override
   Widget build(BuildContext context) {
     final elderlyState = ref.watch(elderlyUiProvider);
+    final safetyState = ref.watch(safetyEngineProvider);
+    final session = safetyState.activeWelfarePrompt;
+    final outcome = session?.outcome;
+
+    final confirmedOkay =
+        _localOkay || outcome == WelfarePromptOutcome.respondedOkay;
+    final needsHelp = _localNeedsHelp || outcome == WelfarePromptOutcome.needsHelp;
+    final timedOut = outcome == WelfarePromptOutcome.unansweredExpired;
+
     final firstName = elderlyState.profileName.split(' ').first;
     final primaryContact = elderlyState.emergencyContacts.isNotEmpty
         ? '${elderlyState.emergencyContacts.first.name} (${elderlyState.emergencyContacts.first.relationship})'
@@ -86,29 +144,40 @@ class _WelfareCheckPromptScreenState
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   NwTopBar(
-                    onBack: () => context.go(RoutePaths.elderlyDashboard),
+                    onBack: () {
+                      ref
+                          .read(safetyEngineProvider.notifier)
+                          .clearCompletedPrompt();
+                      context.go(RoutePaths.elderlyDashboard);
+                    },
                     trailing: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 6,
                       ),
-                      decoration: const BoxDecoration(
-                        color: AppColors.warningContainer,
+                      decoration: BoxDecoration(
+                        color: timedOut || needsHelp
+                            ? AppColors.criticalContainer
+                            : AppColors.warningContainer,
                         borderRadius: AppRadii.pillBorderRadius,
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             AppIcons.timer,
                             size: 18,
-                            color: AppColors.onWarningContainer,
+                            color: timedOut || needsHelp
+                                ? AppColors.onCriticalContainer
+                                : AppColors.onWarningContainer,
                           ),
                           const SizedBox(width: 6),
                           Text(
                             _formattedTimer,
                             style: AppTypography.monoMd.copyWith(
-                              color: AppColors.onWarningContainer,
+                              color: timedOut || needsHelp
+                                  ? AppColors.onCriticalContainer
+                                  : AppColors.onWarningContainer,
                             ),
                           ),
                         ],
@@ -121,13 +190,19 @@ class _WelfareCheckPromptScreenState
                         padding: const EdgeInsets.symmetric(
                           vertical: AppSpacing.lg,
                         ),
-                        child: _confirmedOkay
+                        child: confirmedOkay
                             ? _buildConfirmedView(firstName)
-                            : _buildPromptView(),
+                            : (needsHelp
+                                  ? _buildHelpQueuedView(
+                                      elderlyState.emergencyContacts,
+                                    )
+                                  : (timedOut
+                                        ? _buildTimedOutView(primaryShort)
+                                        : _buildPromptView())),
                       ),
                     ),
                   ),
-                  if (!_confirmedOkay)
+                  if (!confirmedOkay && !needsHelp && !timedOut)
                     Text(
                       _callingFamily
                           ? 'Calling $primaryContact on your phone...'
@@ -172,7 +247,7 @@ class _WelfareCheckPromptScreenState
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
-                'Just checking in!',
+                'Just checking in! Are you okay?',
                 textAlign: TextAlign.center,
                 style: AppTypography.displayLgMobile.copyWith(
                   color: AppColors.onSurface,
@@ -180,7 +255,7 @@ class _WelfareCheckPromptScreenState
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'We noticed something different from your usual activity. Are you okay?',
+                'We noticed an unusual pattern or missed check-in and wanted to check on you.',
                 textAlign: TextAlign.center,
                 style: AppTypography.bodyLg.copyWith(color: AppColors.onSurface),
               ),
@@ -189,7 +264,7 @@ class _WelfareCheckPromptScreenState
         ),
         const SizedBox(height: AppSpacing.xl),
         NwButton(
-          label: 'Yes, I\'m Okay.',
+          label: 'I\'m Okay',
           variant: NwButtonVariant.successAction,
           icon: AppIcons.checkCircle,
           minHeight: AppSizing.elderlyActionMinHeight,
@@ -199,23 +274,23 @@ class _WelfareCheckPromptScreenState
         ),
         const SizedBox(height: AppSpacing.md),
         NwButton(
-          label: 'I Need Help.',
+          label: 'I Need Help',
           variant: NwButtonVariant.criticalAction,
           icon: AppIcons.supportAgent,
           minHeight: AppSizing.elderlyActionMinHeight,
           borderRadius: AppRadii.lg,
           textStyle: AppTypography.titleLg,
-          onPressed: () => context.push(RoutePaths.elderlySos),
+          onPressed: _requestHelp,
         ),
         const SizedBox(height: AppSpacing.md),
         NwButton(
-          label: 'Call My Family.',
+          label: 'Call My Family',
           variant: NwButtonVariant.outlined,
           icon: AppIcons.call,
           minHeight: 60,
           borderRadius: AppRadii.lg,
           textStyle: AppTypography.titleLg.copyWith(color: AppColors.primary),
-          onPressed: () => setState(() => _callingFamily = true),
+          onPressed: _callFamily,
         ),
       ],
     );
@@ -268,7 +343,150 @@ class _WelfareCheckPromptScreenState
           minHeight: 60,
           borderRadius: AppRadii.lg,
           textStyle: AppTypography.titleLg,
-          onPressed: () => context.go(RoutePaths.elderlyDashboard),
+          onPressed: () {
+            ref.read(safetyEngineProvider.notifier).clearCompletedPrompt();
+            context.go(RoutePaths.elderlyDashboard);
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHelpQueuedView(List<EmergencyContactItem> contacts) {
+    return Column(
+      children: [
+        NwCard(
+          padding: AppSpacing.cardPaddingLarge,
+          borderRadius: AppRadii.xl,
+          borderColor: AppColors.critical.withValues(alpha: 0.5),
+          child: Column(
+            children: [
+              Container(
+                width: 80,
+                height: 80,
+                decoration: const BoxDecoration(
+                  color: AppColors.criticalContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  AppIcons.emergency,
+                  size: 44,
+                  color: AppColors.onCriticalContainer,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'Help Request Recorded',
+                textAlign: TextAlign.center,
+                style: AppTypography.headlineLg.copyWith(
+                  color: AppColors.onSurface,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'A high-priority safety event has been saved and queued for your family notifications.',
+                textAlign: TextAlign.center,
+                style: AppTypography.bodyLg.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        for (final contact in contacts) ...[
+          NwCard(
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: AppColors.secondaryContainer,
+                  child: Text(
+                    contact.initials,
+                    style: AppTypography.titleMd.copyWith(
+                      color: AppColors.onSecondaryContainer,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        contact.name,
+                        style: AppTypography.titleMd.copyWith(
+                          color: AppColors.onSurface,
+                        ),
+                      ),
+                      Text(
+                        '${contact.relationship} • ${contact.phoneNumber}',
+                        style: AppTypography.bodySm.copyWith(
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                FilledButton.icon(
+                  onPressed: () => setState(() => _callingFamily = true),
+                  icon: const Icon(AppIcons.call, size: 18),
+                  label: const Text('Call'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        const SizedBox(height: AppSpacing.sm),
+        NwButton(
+          label: 'Open Emergency SOS',
+          variant: NwButtonVariant.criticalAction,
+          icon: AppIcons.emergency,
+          onPressed: () => context.push(RoutePaths.elderlySos),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTimedOutView(String primaryShort) {
+    return Column(
+      children: [
+        NwCard(
+          padding: AppSpacing.cardPaddingLarge,
+          borderRadius: AppRadii.xl,
+          borderColor: AppColors.warning.withValues(alpha: 0.6),
+          child: Column(
+            children: [
+              const Icon(
+                AppIcons.notificationsActive,
+                size: 48,
+                color: AppColors.onWarningContainer,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'Check-in Unanswered',
+                textAlign: TextAlign.center,
+                style: AppTypography.headlineLg.copyWith(
+                  color: AppColors.onSurface,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'The response window ended without a reply. NightWatch marked this for caregiver attention and queued a local notification for $primaryShort.',
+                textAlign: TextAlign.center,
+                style: AppTypography.bodyLg.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        NwButton(
+          label: 'I\'m Okay Now',
+          variant: NwButtonVariant.successAction,
+          onPressed: _confirmOkay,
         ),
       ],
     );
