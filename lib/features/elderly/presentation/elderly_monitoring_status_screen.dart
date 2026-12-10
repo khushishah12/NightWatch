@@ -6,11 +6,14 @@ import 'package:nightwatch/core/theme/app_colors.dart';
 import 'package:nightwatch/core/theme/app_icons.dart';
 import 'package:nightwatch/core/theme/app_spacing.dart';
 import 'package:nightwatch/core/theme/app_typography.dart';
+import 'package:nightwatch/core/utils/date_time_utils.dart';
 import 'package:nightwatch/features/shared/widgets/nw_button.dart';
 import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_status_badge.dart';
 import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
+import 'package:nightwatch/providers/sensor_provider.dart';
 import 'package:nightwatch/providers/settings_provider.dart';
+import 'package:nightwatch/providers/storage_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
 
 /// Elderly Monitoring Status view explaining smartphone-based safety readiness
@@ -22,7 +25,12 @@ class ElderlyMonitoringStatusScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsProvider);
     final permState = ref.watch(permissionsUiProvider);
+    final sensorState = ref.watch(sensorControllerProvider);
+    final appConfig = ref.watch(appConfigProvider);
     final isPaused = settings.monitoringPaused;
+    final isActivelyCollecting = !isPaused && sensorState.monitoringActive;
+    final showDevTools =
+        appConfig.environmentName == 'development' || settings.demoModeEnabled;
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -51,10 +59,12 @@ class ElderlyMonitoringStatusScreen extends ConsumerWidget {
                     },
                     title: 'Monitoring Status',
                     trailing: NwStatusBadge(
-                      label: isPaused ? 'Paused' : 'Active',
-                      tone: isPaused
-                          ? NwBadgeTone.warning
-                          : NwBadgeTone.success,
+                      label: isPaused
+                          ? 'Paused'
+                          : (isActivelyCollecting ? 'Active' : 'Inactive'),
+                      tone: isActivelyCollecting
+                          ? NwBadgeTone.success
+                          : NwBadgeTone.warning,
                     ),
                   ),
                 ),
@@ -94,7 +104,9 @@ class ElderlyMonitoringStatusScreen extends ConsumerWidget {
                               Text(
                                 isPaused
                                     ? 'Monitoring is paused'
-                                    : 'Monitoring is active on this phone',
+                                    : (isActivelyCollecting
+                                          ? 'Monitoring is active on this phone'
+                                          : sensorState.collectionStatus.label),
                                 textAlign: TextAlign.center,
                                 style: AppTypography.headlineMd.copyWith(
                                   color: AppColors.onSurface,
@@ -104,7 +116,11 @@ class ElderlyMonitoringStatusScreen extends ConsumerWidget {
                               Text(
                                 isPaused
                                     ? 'Your family can see that monitoring is paused until you resume.'
-                                    : 'NightWatch uses smartphone motion cues and daily check-ins to help your family stay reassured.',
+                                    : (isActivelyCollecting
+                                          ? 'NightWatch is actively reading real phone motion sensors and daily check-ins.'
+                                          : (sensorState.lastError ??
+                                                sensorState.terminationReason ??
+                                                'Sensor collection is currently inactive.')),
                                 textAlign: TextAlign.center,
                                 style: AppTypography.bodyLg.copyWith(
                                   color: AppColors.onSurfaceVariant,
@@ -128,33 +144,59 @@ class ElderlyMonitoringStatusScreen extends ConsumerWidget {
                               ),
                               const SizedBox(height: AppSpacing.md),
                               _ReadinessRow(
-                                label: 'Motion & Activity Awareness',
-                                status: permState.activityEnabled
-                                    ? 'Ready'
-                                    : 'Skipped',
-                                ok: permState.activityEnabled,
+                                label: 'Accelerometer Hardware',
+                                status: sensorState.accelerometerAvailable
+                                    ? (sensorState.accelerometerStreamAlive
+                                          ? 'Streaming'
+                                          : 'Available')
+                                    : 'Unavailable',
+                                ok: sensorState.accelerometerAvailable,
                               ),
                               const Divider(height: 24),
                               _ReadinessRow(
-                                label: 'Safety Check-in Notifications',
-                                status: permState.notificationsEnabled
-                                    ? 'Enabled'
-                                    : 'Skipped',
-                                ok: permState.notificationsEnabled,
+                                label: 'Gyroscope Hardware',
+                                status: sensorState.gyroscopeAvailable
+                                    ? (sensorState.gyroscopeStreamAlive
+                                          ? 'Streaming'
+                                          : 'Available')
+                                    : 'Unavailable',
+                                ok: sensorState.gyroscopeAvailable,
                               ),
                               const Divider(height: 24),
                               _ReadinessRow(
-                                label: 'Background Availability',
-                                status: permState.backgroundEnabled
-                                    ? 'Recommended'
-                                    : 'Limited',
-                                ok: permState.backgroundEnabled,
+                                label: 'Motion Permission',
+                                status: sensorState.activityPermission.label,
+                                ok: sensorState.activityPermission.isGranted,
                               ),
                               const Divider(height: 24),
-                              const _ReadinessRow(
-                                label: 'Network Connection',
-                                status: 'Online • Wi-Fi',
-                                ok: true,
+                              _ReadinessRow(
+                                label: 'Notification Permission',
+                                status: permState.notificationsEnabled &&
+                                        sensorState.notificationPermission.isGranted
+                                    ? 'Granted'
+                                    : sensorState.notificationPermission.label,
+                                ok: sensorState.notificationPermission.isGranted,
+                              ),
+                              const Divider(height: 24),
+                              _ReadinessRow(
+                                label: 'Background Foreground Service',
+                                status: sensorState.foregroundServiceActive
+                                    ? 'Active'
+                                    : (sensorState.ignoringBatteryOptimizations
+                                          ? 'Ready'
+                                          : 'Battery Limited'),
+                                ok: sensorState.foregroundServiceActive ||
+                                    sensorState.ignoringBatteryOptimizations,
+                              ),
+                              const Divider(height: 24),
+                              _ReadinessRow(
+                                label: 'Last Sensor Update',
+                                status: sensorState.lastSensorUpdateAt != null
+                                    ? DateTimeUtils.formatTime12Hour(
+                                        sensorState.lastSensorUpdateAt!.toLocal(),
+                                      )
+                                    : 'None yet',
+                                ok: sensorState.lastSensorUpdateAt != null,
                               ),
                             ],
                           ),
@@ -184,10 +226,37 @@ class ElderlyMonitoringStatusScreen extends ConsumerWidget {
                           ),
                         const SizedBox(height: AppSpacing.sm),
                         NwButton(
+                          label: 'Request / Refresh Sensor Permissions',
+                          variant: NwButtonVariant.primary,
+                          onPressed: () => ref
+                              .read(sensorControllerProvider.notifier)
+                              .requestSensorPermissions(),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        NwButton(
+                          label: 'Battery Optimization Settings',
+                          variant: NwButtonVariant.outlined,
+                          onPressed: () => ref
+                              .read(sensorControllerProvider.notifier)
+                              .requestBatteryOptimizationExemption(),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        NwButton(
                           label: 'Review Privacy & Permissions',
                           variant: NwButtonVariant.outlined,
                           onPressed: () => context.push(RoutePaths.permissions),
                         ),
+                        if (showDevTools) ...[
+                          const SizedBox(height: AppSpacing.sm),
+                          NwButton(
+                            label: 'Open Live Sensor Diagnostics',
+                            variant: NwButtonVariant.outlined,
+                            icon: AppIcons.bugReport,
+                            onPressed: () => context.push(
+                              RoutePaths.developerSensorDiagnostics,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -214,21 +283,24 @@ class _ReadinessRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Expanded(
-          child: Text(
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.xs,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
             label,
             style: AppTypography.bodyMd.copyWith(color: AppColors.onSurface),
           ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        NwStatusBadge(
-          label: status,
-          tone: ok ? NwBadgeTone.success : NwBadgeTone.warning,
-        ),
-      ],
+          NwStatusBadge(
+            label: status,
+            tone: ok ? NwBadgeTone.success : NwBadgeTone.warning,
+          ),
+        ],
+      ),
     );
   }
 }

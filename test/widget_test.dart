@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,9 +10,67 @@ import 'package:nightwatch/core/constants/route_constants.dart';
 import 'package:nightwatch/core/router/app_router.dart';
 import 'package:nightwatch/core/theme/app_icons.dart';
 import 'package:nightwatch/main.dart';
+import 'package:nightwatch/providers/sensor_provider.dart';
 import 'package:nightwatch/providers/storage_provider.dart';
+import 'package:nightwatch/services/background_monitoring_service.dart';
+import 'package:nightwatch/services/sensor_platform_bridge.dart';
 import 'package:nightwatch/storage/local_storage_service.dart';
+import 'package:sensors_plus/sensors_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _TestSensorStreamSource implements SensorStreamSource {
+  final accelController = StreamController<AccelerometerEvent>.broadcast();
+  final gyroController = StreamController<GyroscopeEvent>.broadcast();
+
+  @override
+  Stream<AccelerometerEvent> accelerometerStream(Duration samplingPeriod) =>
+      accelController.stream;
+
+  @override
+  Stream<GyroscopeEvent> gyroscopeStream(Duration samplingPeriod) =>
+      gyroController.stream;
+}
+
+class _TestPlatformGateway implements SensorPlatformGateway {
+  @override
+  Future<SensorPermissionBundle> checkPermissions() async =>
+      const SensorPermissionBundle(
+        activityRecognition: SensorPermissionState.granted,
+        notification: SensorPermissionState.granted,
+        ignoringBatteryOptimizations: true,
+      );
+
+  @override
+  Future<bool> consumePendingBootRecovery() async => false;
+
+  @override
+  Future<bool> openAppNotificationOrPermissionSettings() async => true;
+
+  @override
+  Future<NativeSensorCapabilities> queryCapabilities() async =>
+      const NativeSensorCapabilities(
+        accelerometerAvailable: true,
+        gyroscopeAvailable: true,
+        ignoringBatteryOptimizations: true,
+      );
+
+  @override
+  Future<bool> requestIgnoreBatteryOptimizations() async => true;
+
+  @override
+  Future<SensorPermissionBundle> requestPermissions() => checkPermissions();
+}
+
+class _TestBackgroundGateway implements BackgroundMonitoringGateway {
+  @override
+  Future<BackgroundMonitoringResult> startForegroundMonitoring({
+    required bool activityRecognitionGranted,
+    required String statusSubtitle,
+  }) async => const BackgroundMonitoringResult(active: true);
+
+  @override
+  Future<void> stopForegroundMonitoring() async {}
+}
 
 void main() {
   late Directory tempDir;
@@ -54,7 +113,18 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [localStorageServiceProvider.overrideWithValue(storage!)],
+          overrides: [
+            localStorageServiceProvider.overrideWithValue(storage!),
+            sensorStreamSourceProvider.overrideWithValue(
+              _TestSensorStreamSource(),
+            ),
+            sensorPlatformGatewayProvider.overrideWithValue(
+              _TestPlatformGateway(),
+            ),
+            backgroundMonitoringGatewayProvider.overrideWithValue(
+              _TestBackgroundGateway(),
+            ),
+          ],
           child: const NightWatchApp(),
         ),
       );
@@ -188,7 +258,18 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [localStorageServiceProvider.overrideWithValue(storage!)],
+          overrides: [
+            localStorageServiceProvider.overrideWithValue(storage!),
+            sensorStreamSourceProvider.overrideWithValue(
+              _TestSensorStreamSource(),
+            ),
+            sensorPlatformGatewayProvider.overrideWithValue(
+              _TestPlatformGateway(),
+            ),
+            backgroundMonitoringGatewayProvider.overrideWithValue(
+              _TestBackgroundGateway(),
+            ),
+          ],
           child: const NightWatchApp(),
         ),
       );

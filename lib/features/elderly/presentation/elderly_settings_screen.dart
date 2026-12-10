@@ -12,6 +12,7 @@ import 'package:nightwatch/features/shared/widgets/nw_confirmation_dialog.dart';
 import 'package:nightwatch/providers/auth_provider.dart';
 import 'package:nightwatch/providers/role_provider.dart';
 import 'package:nightwatch/providers/settings_provider.dart';
+import 'package:nightwatch/providers/storage_provider.dart';
 
 /// Elderly Settings screen matching Stitch `elderly_settings/code.html`.
 class ElderlySettingsScreen extends ConsumerWidget {
@@ -108,7 +109,10 @@ class ElderlySettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsProvider);
+    final appConfig = ref.watch(appConfigProvider);
     final isPaused = settings.monitoringPaused;
+    final showDevExport =
+        appConfig.environmentName == 'development' || settings.demoModeEnabled;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -319,6 +323,23 @@ class ElderlySettingsScreen extends ConsumerWidget {
                 title: 'Help & Support',
                 onTap: () => _showHelpDialog(context),
               ),
+              if (showDevExport) ...[
+                const Divider(),
+                _SettingsRow(
+                  icon: AppIcons.bugReport,
+                  iconColor: AppColors.secondaryAction,
+                  title: 'Sensor Diagnostics (Live X/Y/Z)',
+                  onTap: () =>
+                      context.push(RoutePaths.developerSensorDiagnostics),
+                ),
+                const Divider(),
+                _SettingsRow(
+                  icon: AppIcons.dataObject,
+                  iconColor: AppColors.secondaryAction,
+                  title: 'Developer & JSON Export',
+                  onTap: () => context.push(RoutePaths.developerDataExport),
+                ),
+              ],
             ],
           ),
         ),

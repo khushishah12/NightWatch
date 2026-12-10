@@ -10,6 +10,8 @@ import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_confirmation_dialog.dart';
 import 'package:nightwatch/providers/auth_provider.dart';
 import 'package:nightwatch/providers/role_provider.dart';
+import 'package:nightwatch/providers/settings_provider.dart';
+import 'package:nightwatch/providers/storage_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
 
 /// Family Profile & Settings screen matching Stitch `family_profile_and_settings/code.html`.
@@ -65,12 +67,13 @@ class CaregiverSettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(currentUserProvider);
     final caregiverState = ref.watch(caregiverUiProvider);
-    final fullName = user != null && user.fullName.trim().isNotEmpty
-        ? caregiverState.profileName
-        : caregiverState.profileName;
+    final settings = ref.watch(appSettingsProvider);
+    final appConfig = ref.watch(appConfigProvider);
+    final fullName = caregiverState.profileName;
     final phone = caregiverState.phoneNumber;
+    final showDevExport =
+        appConfig.environmentName == 'development' || settings.demoModeEnabled;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -229,6 +232,15 @@ class CaregiverSettingsScreen extends ConsumerWidget {
                 title: 'Help & Support',
                 onTap: () => _showHelpDialog(context),
               ),
+              if (showDevExport) ...[
+                const Divider(),
+                _CaregiverSettingRow(
+                  icon: AppIcons.dataObject,
+                  iconColor: AppColors.secondaryAction,
+                  title: 'Developer & JSON Export',
+                  onTap: () => context.push(RoutePaths.developerDataExport),
+                ),
+              ],
             ],
           ),
         ),

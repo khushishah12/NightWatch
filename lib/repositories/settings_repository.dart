@@ -1,3 +1,4 @@
+import 'package:nightwatch/core/configuration/sensor_config.dart';
 import 'package:nightwatch/core/constants/app_constants.dart';
 import 'package:nightwatch/models/app_settings.dart';
 import 'package:nightwatch/models/user_role.dart';
@@ -60,5 +61,50 @@ class SettingsRepository {
 
   Future<void> saveSelectedRole(UserRole? role) async {
     await _storage.writeSetting(AppConstants.keySelectedRole, role?.id);
+  }
+
+  SensorConfig loadSensorConfig() {
+    final sampling = _storage.readSetting<int>(
+          AppConstants.keySensorSamplingIntervalMs,
+        ) ??
+        200;
+    final aggregation = _storage.readSetting<int>(
+          AppConstants.keySensorAggregationIntervalSec,
+        ) ??
+        30;
+    final maxBatch = _storage.readSetting<int>(
+          AppConstants.keySensorMaxBatchSize,
+        ) ??
+        50;
+    final enabled = _storage.getBool(
+      AppConstants.keySensorCollectionEnabled,
+      defaultValue: true,
+    );
+
+    return SensorConfig(
+      samplingIntervalMs: sampling.clamp(20, 60000),
+      aggregationIntervalSeconds: aggregation.clamp(5, 3600),
+      maxReadingsPerBatch: maxBatch.clamp(1, 500),
+      sensorCollectionEnabled: enabled,
+    );
+  }
+
+  Future<void> saveSensorConfig(SensorConfig config) async {
+    await _storage.writeSetting(
+      AppConstants.keySensorSamplingIntervalMs,
+      config.samplingIntervalMs,
+    );
+    await _storage.writeSetting(
+      AppConstants.keySensorAggregationIntervalSec,
+      config.aggregationIntervalSeconds,
+    );
+    await _storage.writeSetting(
+      AppConstants.keySensorMaxBatchSize,
+      config.maxReadingsPerBatch,
+    );
+    await _storage.setBool(
+      AppConstants.keySensorCollectionEnabled,
+      config.sensorCollectionEnabled,
+    );
   }
 }

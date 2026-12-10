@@ -10,8 +10,11 @@ abstract final class RoutePaths {
   static const String roleSelection = '/role-selection';
   static const String settings = '/settings';
 
-  // Shared Status / Connectivity Screens
+  // Shared Status / Connectivity & Developer Screens
   static const String offlineStatus = '/status/offline';
+  static const String developerDataExport = '/developer/data-export';
+  static const String developerSensorDiagnostics =
+      '/developer/sensor-diagnostics';
 
   // Elderly Role Routes
   static const String elderlyProfileSetup = '/elderly/profile-setup';
@@ -55,6 +58,8 @@ abstract final class RouteNames {
   static const String roleSelection = 'roleSelection';
   static const String settings = 'settings';
   static const String offlineStatus = 'offlineStatus';
+  static const String developerDataExport = 'developerDataExport';
+  static const String developerSensorDiagnostics = 'developerSensorDiagnostics';
 
   static const String elderlyProfileSetup = 'elderlyProfileSetup';
   static const String elderlyDashboard = 'elderlyDashboard';

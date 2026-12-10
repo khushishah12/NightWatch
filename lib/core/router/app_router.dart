@@ -33,6 +33,8 @@ import 'package:nightwatch/features/onboarding/presentation/permissions_privacy_
 import 'package:nightwatch/features/onboarding/presentation/splash_screen.dart';
 import 'package:nightwatch/features/role_selection/presentation/role_selection_screen.dart';
 import 'package:nightwatch/features/shared/presentation/connectivity_status_screen.dart';
+import 'package:nightwatch/features/shared/presentation/developer_data_export_screen.dart';
+import 'package:nightwatch/features/shared/presentation/sensor_diagnostics_screen.dart';
 import 'package:nightwatch/features/shared/widgets/nw_bottom_nav_shell.dart';
 import 'package:nightwatch/models/user_role.dart';
 import 'package:nightwatch/providers/auth_provider.dart';
@@ -95,7 +97,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // Allow permissions & forgotPassword while authenticated.
       if (location == RoutePaths.permissions ||
           location == RoutePaths.forgotPassword ||
-          location == RoutePaths.offlineStatus) {
+          location == RoutePaths.offlineStatus ||
+          location == RoutePaths.developerDataExport ||
+          location == RoutePaths.developerSensorDiagnostics) {
         return null;
       }
 
@@ -155,6 +159,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.offlineStatus,
         name: RouteNames.offlineStatus,
         builder: (context, state) => const ConnectivityStatusScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.developerDataExport,
+        name: RouteNames.developerDataExport,
+        builder: (context, state) => const DeveloperDataExportScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.developerSensorDiagnostics,
+        name: RouteNames.developerSensorDiagnostics,
+        builder: (context, state) => const SensorDiagnosticsScreen(),
       ),
       GoRoute(
         path: RoutePaths.settings,

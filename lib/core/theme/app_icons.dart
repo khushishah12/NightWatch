@@ -78,4 +78,9 @@ abstract final class AppIcons {
   static const IconData switchRole = Icons.swap_horiz_rounded;
   static const IconData elderlyRole = Icons.accessibility_new_rounded;
   static const IconData familyRole = Icons.diversity_1_rounded;
+  static const IconData dataObject = Icons.data_object_rounded;
+  static const IconData download = Icons.download_rounded;
+  static const IconData storage = Icons.storage_rounded;
+  static const IconData speed = Icons.speed_rounded;
+  static const IconData bugReport = Icons.monitor_heart_outlined;
 }

@@ -10,9 +10,12 @@ import 'package:nightwatch/core/theme/app_typography.dart';
 import 'package:nightwatch/core/utils/date_time_utils.dart';
 import 'package:nightwatch/features/shared/widgets/nw_button.dart';
 import 'package:nightwatch/features/shared/widgets/nw_card.dart';
+import 'package:nightwatch/features/shared/widgets/nw_status_badge.dart';
 import 'package:nightwatch/providers/auth_provider.dart';
+import 'package:nightwatch/providers/sensor_provider.dart';
 import 'package:nightwatch/providers/settings_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
+import 'package:nightwatch/services/sensor_service.dart';
 
 /// Elderly Home Dashboard matching Stitch `elderly_home_dashboard/code.html`.
 class ElderlyDashboardScreen extends ConsumerWidget {
@@ -23,10 +26,59 @@ class ElderlyDashboardScreen extends ConsumerWidget {
     final user = ref.watch(currentUserProvider);
     final settings = ref.watch(appSettingsProvider);
     final elderlyState = ref.watch(elderlyUiProvider);
+    final sensorState = ref.watch(sensorControllerProvider);
+    final sensorConfig = ref.watch(sensorConfigProvider);
     final firstName = user != null && user.fullName.trim().isNotEmpty
         ? user.firstName
         : elderlyState.profileName.split(' ').first;
     final isPaused = settings.monitoringPaused;
+    final collectionDisabled = !sensorConfig.sensorCollectionEnabled;
+    final isPermissionBlocked =
+        sensorState.collectionStatus == SensorCollectionStatus.permissionDenied;
+    final isUnavailable =
+        sensorState.collectionStatus == SensorCollectionStatus.unavailable ||
+        !sensorState.anySensorAvailable;
+    final isStoppedOrErrored =
+        sensorState.collectionStatus == SensorCollectionStatus.terminated ||
+        sensorState.collectionStatus == SensorCollectionStatus.error;
+    final sensorsCollecting =
+        !isPaused &&
+        !collectionDisabled &&
+        sensorState.monitoringActive &&
+        !isPermissionBlocked &&
+        !isUnavailable &&
+        !isStoppedOrErrored;
+
+    final statusTitle = isPaused
+        ? 'Monitoring is paused'
+        : (collectionDisabled
+              ? 'Sensor collection is off'
+              : (isPermissionBlocked
+                    ? 'Sensor permission needed'
+                    : (isUnavailable
+                          ? 'Sensors unavailable'
+                          : (sensorsCollecting
+                                ? 'You\'re all set!'
+                                : 'Monitoring is inactive'))));
+
+    final statusSubtitle = isPaused
+        ? 'Tap here to review or resume your safety monitoring.'
+        : (collectionDisabled
+              ? 'Sensor collection is turned off in Monitoring Settings.'
+              : (isPermissionBlocked
+                    ? 'Allow motion permission so NightWatch can monitor safely.'
+                    : (isUnavailable
+                          ? 'No accelerometer or gyroscope was detected on this device.'
+                          : (sensorsCollecting
+                                ? 'Your NightWatch monitoring is active.'
+                                : (sensorState.lastError ??
+                                      sensorState.terminationReason ??
+                                      'Tap Monitoring Status to start sensor monitoring.')))));
+
+    final lastSensorLabel = sensorState.lastSensorUpdateAt != null
+        ? 'Last sensor update ${DateTimeUtils.formatTime12Hour(sensorState.lastSensorUpdateAt!.toLocal())}'
+        : (isPaused ? 'Paused by $firstName' : 'No sensor sample yet');
+
     final familyNames = elderlyState.familyConnections.isEmpty
         ? 'No family connected yet'
         : elderlyState.familyConnections.map((c) => c.name).join(', ');
@@ -150,31 +202,41 @@ class ElderlyDashboardScreen extends ConsumerWidget {
           ),
           padding: AppSpacing.cardPaddingLarge,
           borderRadius: AppRadii.xl,
-          borderColor: isPaused
-              ? AppColors.warning.withValues(alpha: 0.6)
-              : AppColors.outlineVariant,
+          borderColor: sensorsCollecting
+              ? AppColors.outlineVariant
+              : (isPermissionBlocked || isStoppedOrErrored
+                    ? AppColors.criticalAction.withValues(alpha: 0.45)
+                    : AppColors.warning.withValues(alpha: 0.6)),
           child: Column(
             children: [
               Container(
                 width: 80,
                 height: 80,
                 decoration: BoxDecoration(
-                  color: isPaused
-                      ? AppColors.warningContainer
-                      : AppColors.successContainer,
+                  color: sensorsCollecting
+                      ? AppColors.successContainer
+                      : (isPermissionBlocked || isStoppedOrErrored
+                            ? AppColors.criticalContainer
+                            : AppColors.warningContainer),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  isPaused ? AppIcons.pauseCircle : AppIcons.checkCircle,
+                  sensorsCollecting
+                      ? AppIcons.checkCircle
+                      : (isPaused
+                            ? AppIcons.pauseCircle
+                            : AppIcons.sensorsOff),
                   size: 44,
-                  color: isPaused
-                      ? AppColors.onWarningContainer
-                      : AppColors.successAction,
+                  color: sensorsCollecting
+                      ? AppColors.successAction
+                      : (isPermissionBlocked || isStoppedOrErrored
+                            ? AppColors.onCriticalContainer
+                            : AppColors.onWarningContainer),
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
-                isPaused ? 'Monitoring is paused' : 'You\'re all set!',
+                statusTitle,
                 textAlign: TextAlign.center,
                 style: AppTypography.displayLgMobile.copyWith(
                   color: AppColors.onSurface,
@@ -182,9 +244,7 @@ class ElderlyDashboardScreen extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                isPaused
-                    ? 'Tap here to review or resume your safety monitoring.'
-                    : 'Your NightWatch monitoring is active.',
+                statusSubtitle,
                 textAlign: TextAlign.center,
                 style: AppTypography.bodyLg.copyWith(
                   color: AppColors.onSurfaceVariant,
@@ -211,9 +271,7 @@ class ElderlyDashboardScreen extends ConsumerWidget {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        isPaused
-                            ? 'Paused by $firstName'
-                            : 'Last updated 2 mins ago',
+                        lastSensorLabel,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.labelMd.copyWith(
                           color: AppColors.onSurfaceVariant,
@@ -302,11 +360,68 @@ class ElderlyDashboardScreen extends ConsumerWidget {
           iconBg: AppColors.primaryContainer,
           iconFg: AppColors.onPrimaryContainer,
           title: 'Monitoring Status',
-          subtitle: isPaused ? 'Paused on this phone' : 'Active on this phone',
+          subtitle: sensorsCollecting
+              ? 'Active • ${sensorState.availabilitySummary}'
+              : '${sensorState.collectionStatus.label} • ${sensorState.availabilitySummary}',
           onTap: () => context.push(
             isPaused
                 ? RoutePaths.elderlyMonitoringPaused
                 : RoutePaths.elderlyMonitoringStatus,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        NwCard(
+          onTap: () => context.push(RoutePaths.elderlyMonitoringStatus),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      'Phone Sensors & Readiness',
+                      style: AppTypography.titleMd.copyWith(
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                    NwStatusBadge(
+                      label: sensorsCollecting ? 'Active' : 'Inactive',
+                      tone: sensorsCollecting
+                          ? NwBadgeTone.success
+                          : NwBadgeTone.warning,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Availability: ${sensorState.availabilitySummary}',
+                style: AppTypography.bodySm.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Collection Status: ${sensorState.collectionStatus.label} • Permission: ${sensorState.activityPermission.label}',
+                style: AppTypography.bodySm.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              if (isPermissionBlocked) ...[
+                const SizedBox(height: AppSpacing.sm),
+                FilledButton.tonal(
+                  onPressed: () => ref
+                      .read(sensorControllerProvider.notifier)
+                      .requestSensorPermissions(),
+                  child: const Text('Grant Sensor Permission'),
+                ),
+              ],
+            ],
           ),
         ),
         const SizedBox(height: AppSpacing.md),

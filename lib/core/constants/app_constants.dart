@@ -11,6 +11,19 @@ abstract final class AppConstants {
   // Storage keys and box names
   static const String settingsBoxName = 'nightwatch_settings';
   static const String sessionBoxName = 'nightwatch_session';
+  static const String profilesBoxName = 'nightwatch_profiles';
+  static const String sensorReadingsBoxName = 'nightwatch_sensor_readings';
+  static const String activitySummariesBoxName = 'nightwatch_activity_summaries';
+  static const String safetyEventsBoxName = 'nightwatch_safety_events';
+  static const String notificationsBoxName = 'nightwatch_notifications';
+  static const String checkInsBoxName = 'nightwatch_check_ins';
+  static const String syncQueueBoxName = 'nightwatch_sync_queue';
+  static const String statusBoxName = 'nightwatch_status';
+
+  // Payload & telemetry schema defaults
+  static const String monitoringPayloadSchemaVersion = '1.0';
+  static const String defaultTimezone = 'Asia/Kolkata';
+  static const int maxCachedSensorReadings = 5000;
 
   static const String keyOnboardingComplete = 'onboarding_complete';
   static const String keySelectedRole = 'selected_role';
@@ -22,4 +35,18 @@ abstract final class AppConstants {
   static const String keySleepStartHour = 'sleep_start_hour';
   static const String keySleepEndHour = 'sleep_end_hour';
   static const String keyDemoModeEnabled = 'demo_mode_enabled';
+  static const String keySensorSamplingIntervalMs =
+      'sensor_sampling_interval_ms';
+  static const String keySensorAggregationIntervalSec =
+      'sensor_aggregation_interval_sec';
+  static const String keySensorMaxBatchSize = 'sensor_max_batch_size';
+  static const String keySensorCollectionEnabled = 'sensor_collection_enabled';
+
+  // Background monitoring & foreground service notification constants
+  static const String foregroundNotificationChannelId =
+      'nightwatch_monitoring_foreground';
+  static const String foregroundNotificationChannelName =
+      'NightWatch Safety Monitoring';
+  static const int foregroundNotificationId = 4101;
+  static const int bootRecoveryNotificationId = 4102;
 }
