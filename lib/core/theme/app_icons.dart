@@ -83,4 +83,18 @@ abstract final class AppIcons {
   static const IconData storage = Icons.storage_rounded;
   static const IconData speed = Icons.speed_rounded;
   static const IconData bugReport = Icons.monitor_heart_outlined;
+
+  // WinterShield Safety & Weather Icons
+  static const IconData thermostat = Icons.thermostat_rounded;
+  static const IconData winterAc = Icons.ac_unit_rounded;
+  static const IconData weatherFog = Icons.foggy;
+  static const IconData weatherCloud = Icons.cloud_outlined;
+  static const IconData winterCheckroom = Icons.checkroom_rounded;
+  static const IconData warmDrink = Icons.local_cafe_rounded;
+  static const IconData meal = Icons.restaurant_rounded;
+  static const IconData flashlight = Icons.flashlight_on_rounded;
+  static const IconData medication = Icons.medication_rounded;
+  static const IconData waterDrop = Icons.water_drop_outlined;
+  static const IconData checklist = Icons.checklist_rounded;
+  static const IconData directionsWalk = Icons.directions_walk_rounded;
 }

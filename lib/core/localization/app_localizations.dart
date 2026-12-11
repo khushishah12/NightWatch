@@ -172,4 +172,46 @@ class NwL10n {
     hi: 'भारतीय आपातकालीन हेल्पलाइन',
     gu: 'ભારતીય ઇમરજન્સી હેલ્પલાઇન',
   );
+
+  String get winterShieldTitle => _pick(
+    en: 'WinterShield Protection',
+    hi: 'WinterShield सर्दी सुरक्षा',
+    gu: 'WinterShield શિયાળુ સુરક્ષા',
+  );
+
+  String get winterCheckInAction => _pick(
+    en: 'Winter Wellness Check-in',
+    hi: 'सर्दी स्वास्थ्य चेक-इन',
+    gu: 'શિયાળુ સ્વાસ્થ્ય ચેક-ઇન',
+  );
+
+  String get winterWarmQuestion => _pick(
+    en: 'Are you feeling warm enough?',
+    hi: 'क्या आपको पर्याप्त गर्माहट महसूस हो रही है?',
+    gu: 'શું તમને પૂરતી ગરમી લાગી રહી છે?',
+  );
+
+  String get winterDrinkQuestion => _pick(
+    en: 'Have you had something warm to drink?',
+    hi: 'क्या आपने कोई गर्म पेय लिया है?',
+    gu: 'શું તમે કંઈક ગરમ પીધું છે?',
+  );
+
+  String get winterFoodQuestion => _pick(
+    en: 'Have you eaten properly today?',
+    hi: 'क्या आपने आज ठीक से भोजन किया है?',
+    gu: 'શું તમે આજે બરાબર જમ્યા છો?',
+  );
+
+  String get winterOkayQuestion => _pick(
+    en: 'Are you feeling okay?',
+    hi: 'क्या आप ठीक महसूस कर रहे हैं?',
+    gu: 'શું તમને સારું લાગે છે?',
+  );
+
+  String get winterAssistanceQuestion => _pick(
+    en: 'Do you need assistance?',
+    hi: 'क्या आपको मदद चाहिए?',
+    gu: 'શું તમને મદદની જરૂર છે?',
+  );
 }

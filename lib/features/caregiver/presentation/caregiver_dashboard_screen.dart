@@ -11,10 +11,12 @@ import 'package:nightwatch/core/utils/date_time_utils.dart';
 import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_status_badge.dart';
 import 'package:nightwatch/models/ui_models.dart';
+import 'package:nightwatch/models/winter_shield_models.dart';
 import 'package:nightwatch/providers/auth_provider.dart';
 import 'package:nightwatch/providers/caregiver_provider.dart';
 import 'package:nightwatch/providers/safety_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
+import 'package:nightwatch/providers/winter_shield_provider.dart';
 
 /// Family Home Dashboard matching Stitch `family_home_dashboard/code.html`.
 class CaregiverDashboardScreen extends ConsumerWidget {
@@ -34,6 +36,7 @@ class CaregiverDashboardScreen extends ConsumerWidget {
     final inboxState = ref.watch(notificationInboxProvider);
     final safetyState = ref.watch(safetyEngineProvider);
     final allAlerts = ref.watch(allSafetyAlertsProvider);
+    final winterState = ref.watch(winterShieldProvider);
     final firstName = user != null && user.fullName.trim().isNotEmpty
         ? user.firstName
         : caregiverState.profileName.split(' ').first;
@@ -255,6 +258,91 @@ class CaregiverDashboardScreen extends ConsumerWidget {
           AppConstants.activityDisclaimer,
           style: AppTypography.bodySm.copyWith(
             color: AppColors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+
+        // WinterShield Caregiver Overview
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            gradient: AppColors.winterFrostGradient,
+            borderRadius: BorderRadius.circular(AppRadii.xl),
+            border: Border.all(color: AppColors.winterFrostBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const Icon(
+                    AppIcons.winterAc,
+                    color: AppColors.winterNavy,
+                    size: 20,
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                    child: Text(
+                      'WinterShield Overview',
+                      style: AppTypography.titleMd.copyWith(
+                        color: AppColors.winterNavy,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  NwStatusBadge(
+                    label: winterState.assessment.riskLevel.label,
+                    tone: switch (winterState.assessment.riskLevel) {
+                      WinterColdRiskLevel.low => NwBadgeTone.success,
+                      WinterColdRiskLevel.moderate => NwBadgeTone.warning,
+                      WinterColdRiskLevel.high => NwBadgeTone.critical,
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Weather (Mock): ${winterState.weather.outdoorTempCelsius.toStringAsFixed(0)}°C ${winterState.weather.fogLevel} • '
+                'Check-in: ${winterState.latestCheckIn?.summaryLabel ?? 'Pending today'}',
+                style: AppTypography.bodySm.copyWith(
+                  color: AppColors.onSurface,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${winterState.assessment.inactivitySummary} • Readiness: ${winterState.readinessPercentage}%',
+                style: AppTypography.bodySm.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  NwStatusBadge(
+                    label: '${winterState.urgentAlerts.length} Urgent Winter',
+                    tone: winterState.urgentAlerts.isNotEmpty
+                        ? NwBadgeTone.critical
+                        : NwBadgeTone.neutral,
+                  ),
+                  NwStatusBadge(
+                    label:
+                        '${winterState.informationalReminders.length} Info Reminders',
+                    tone: NwBadgeTone.primary,
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              FilledButton.icon(
+                onPressed: () =>
+                    context.push(RoutePaths.caregiverWinterOverview),
+                icon: const Icon(AppIcons.thermostat, size: 18),
+                label: const Text('Open WinterShield Profile'),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: AppSpacing.xl),

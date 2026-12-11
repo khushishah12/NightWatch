@@ -30,6 +30,8 @@ abstract final class RoutePaths {
   static const String elderlySettings = '/elderly/settings';
   static const String elderlyMonitoringStatus = '/elderly/monitoring-status';
   static const String elderlyMonitoringPaused = '/elderly/monitoring-paused';
+  static const String elderlyWinterShield = '/elderly/wintershield';
+  static const String elderlyWinterCheckIn = '/elderly/winter-checkin';
 
   // Caregiver / Family Role Routes
   static const String caregiverProfileSetup = '/caregiver/profile-setup';
@@ -45,6 +47,7 @@ abstract final class RoutePaths {
   static const String caregiverSettings = '/caregiver/settings';
   static const String caregiverNotificationSettings =
       '/caregiver/notification-settings';
+  static const String caregiverWinterOverview = '/caregiver/wintershield';
 }
 
 /// Named route identifiers for type-safe navigation.
@@ -73,6 +76,8 @@ abstract final class RouteNames {
   static const String elderlySettings = 'elderlySettings';
   static const String elderlyMonitoringStatus = 'elderlyMonitoringStatus';
   static const String elderlyMonitoringPaused = 'elderlyMonitoringPaused';
+  static const String elderlyWinterShield = 'elderlyWinterShield';
+  static const String elderlyWinterCheckIn = 'elderlyWinterCheckIn';
 
   static const String caregiverProfileSetup = 'caregiverProfileSetup';
   static const String caregiverDashboard = 'caregiverDashboard';
@@ -86,4 +91,5 @@ abstract final class RouteNames {
   static const String caregiverSettings = 'caregiverSettings';
   static const String caregiverNotificationSettings =
       'caregiverNotificationSettings';
+  static const String caregiverWinterOverview = 'caregiverWinterOverview';
 }

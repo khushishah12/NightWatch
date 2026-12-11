@@ -13,6 +13,7 @@ import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_status_badge.dart';
 import 'package:nightwatch/models/check_in_model.dart';
 import 'package:nightwatch/models/domain_enums.dart';
+import 'package:nightwatch/models/winter_shield_models.dart';
 import 'package:nightwatch/providers/activity_provider.dart';
 import 'package:nightwatch/providers/auth_provider.dart';
 import 'package:nightwatch/providers/caregiver_provider.dart';
@@ -23,6 +24,7 @@ import 'package:nightwatch/providers/sensor_provider.dart';
 import 'package:nightwatch/providers/settings_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
 import 'package:nightwatch/providers/voice_provider.dart';
+import 'package:nightwatch/providers/winter_shield_provider.dart';
 import 'package:nightwatch/services/sensor_service.dart';
 
 /// Elderly Home Dashboard matching Stitch `elderly_home_dashboard/code.html`.
@@ -57,6 +59,7 @@ class ElderlyDashboardScreen extends ConsumerWidget {
     final isFreshAccount = ref.watch(isFreshAccountProvider);
     final connState = ref.watch(localConnectionProvider);
     final reminderState = ref.watch(reminderProvider);
+    final winterState = ref.watch(winterShieldProvider);
     final firstName = user != null && user.fullName.trim().isNotEmpty
         ? user.firstName
         : elderlyState.profileName.split(' ').first;
@@ -520,6 +523,85 @@ class ElderlyDashboardScreen extends ConsumerWidget {
               ),
             ),
         ],
+        const SizedBox(height: AppSpacing.lg),
+
+        // WinterShield – Protecting Elderly People During Winter
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            gradient: AppColors.winterFrostGradient,
+            borderRadius: BorderRadius.circular(AppRadii.xl),
+            border: Border.all(color: AppColors.winterFrostBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const Icon(
+                    AppIcons.winterAc,
+                    color: AppColors.winterNavy,
+                    size: 20,
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                    child: Text(
+                      l10n.winterShieldTitle,
+                      style: AppTypography.titleMd.copyWith(
+                        color: AppColors.winterNavy,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  NwStatusBadge(
+                    label: winterState.assessment.riskLevel.label,
+                    tone: switch (winterState.assessment.riskLevel) {
+                      WinterColdRiskLevel.low => NwBadgeTone.success,
+                      WinterColdRiskLevel.moderate => NwBadgeTone.warning,
+                      WinterColdRiskLevel.high => NwBadgeTone.critical,
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                '${winterState.weather.outdoorTempCelsius.toStringAsFixed(0)}°C ${winterState.weather.conditionLabel} (Mock) • '
+                'Indoor: ${winterState.coldRecord.indoorTempCelsius != null ? '${winterState.coldRecord.indoorTempCelsius!.toStringAsFixed(1)}°C' : 'Enter manually'}',
+                style: AppTypography.bodySm.copyWith(
+                  color: AppColors.onSurface,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${winterState.assessment.inactivitySummary} • Readiness ${winterState.readinessPercentage}%',
+                style: AppTypography.bodySm.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  FilledButton.icon(
+                    onPressed: () =>
+                        context.push(RoutePaths.elderlyWinterShield),
+                    icon: const Icon(AppIcons.thermostat, size: 18),
+                    label: const Text('Open WinterShield'),
+                  ),
+                  FilledButton.tonalIcon(
+                    onPressed: () =>
+                        context.push(RoutePaths.elderlyWinterCheckIn),
+                    icon: const Icon(AppIcons.warmDrink, size: 18),
+                    label: const Text('Winter Check-in'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
         const SizedBox(height: AppSpacing.lg),
 
         // Daily Overview Cards

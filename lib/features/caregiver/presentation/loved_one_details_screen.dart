@@ -11,8 +11,10 @@ import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_status_badge.dart';
 import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
 import 'package:nightwatch/models/ui_models.dart';
+import 'package:nightwatch/models/winter_shield_models.dart';
 import 'package:nightwatch/providers/caregiver_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
+import 'package:nightwatch/providers/winter_shield_provider.dart';
 
 /// Loved One Details screen matching Stitch `loved_one_details/code.html`.
 class LovedOneDetailsScreen extends ConsumerStatefulWidget {
@@ -29,6 +31,7 @@ class _LovedOneDetailsScreenState extends ConsumerState<LovedOneDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final view = ref.watch(selectedConnectedElderlyProvider);
+    final winter = ref.watch(winterShieldProvider);
     if (view == null) {
       return Scaffold(
         backgroundColor: AppColors.surface,
@@ -364,6 +367,73 @@ class _LovedOneDetailsScreenState extends ConsumerState<LovedOneDetailsScreen> {
                                     ),
                                   ),
                                 ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+
+                        // WinterShield Profile Summary
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          decoration: BoxDecoration(
+                            gradient: AppColors.winterFrostGradient,
+                            borderRadius: BorderRadius.circular(AppRadii.xl),
+                            border: Border.all(
+                              color: AppColors.winterFrostBorder,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'WinterShield Profile',
+                                      style: AppTypography.titleMd.copyWith(
+                                        color: AppColors.winterNavy,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  NwStatusBadge(
+                                    label: winter.assessment.riskLevel.label,
+                                    tone: switch (winter.assessment.riskLevel) {
+                                      WinterColdRiskLevel.low =>
+                                        NwBadgeTone.success,
+                                      WinterColdRiskLevel.moderate =>
+                                        NwBadgeTone.warning,
+                                      WinterColdRiskLevel.high =>
+                                        NwBadgeTone.critical,
+                                    },
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                'Outdoor (Mock): ${winter.weather.outdoorTempCelsius.toStringAsFixed(1)}°C • '
+                                'Indoor: ${winter.coldRecord.indoorTempCelsius != null ? '${winter.coldRecord.indoorTempCelsius!.toStringAsFixed(1)}°C (${winter.coldRecord.indoorTempSource.label})' : 'Not recorded'}',
+                                style: AppTypography.bodySm.copyWith(
+                                  color: AppColors.onSurface,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Winter Check-in: ${winter.latestCheckIn?.summaryLabel ?? 'Pending'} • Readiness: ${winter.readinessPercentage}%',
+                                style: AppTypography.bodySm.copyWith(
+                                  color: AppColors.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              FilledButton.tonalIcon(
+                                onPressed: () => context.push(
+                                  RoutePaths.caregiverWinterOverview,
+                                ),
+                                icon: const Icon(AppIcons.winterAc, size: 18),
+                                label: const Text('Detailed WinterShield View'),
                               ),
                             ],
                           ),

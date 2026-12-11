@@ -9,6 +9,7 @@ import 'package:nightwatch/repositories/reminder_repository.dart';
 import 'package:nightwatch/repositories/safety_event_repository.dart';
 import 'package:nightwatch/repositories/sensor_reading_repository.dart';
 import 'package:nightwatch/repositories/user_profile_repository.dart';
+import 'package:nightwatch/repositories/winter_shield_repository.dart';
 import 'package:nightwatch/services/durable_ingestion_queue_service.dart';
 import 'package:nightwatch/services/json_export_service.dart';
 import 'package:nightwatch/services/notification_payload_parser.dart';
@@ -75,6 +76,10 @@ final checkInRepositoryProvider = Provider<CheckInRepository>((ref) {
 
 final reminderRepositoryProvider = Provider<ReminderRepository>((ref) {
   return ReminderRepository(database: ref.watch(localDatabaseServiceProvider));
+});
+
+final winterShieldRepositoryProvider = Provider<WinterShieldRepository>((ref) {
+  return WinterShieldRepository(database: ref.watch(localDatabaseServiceProvider));
 });
 
 final dataSyncRepositoryProvider = Provider<DataSyncRepository>((ref) {

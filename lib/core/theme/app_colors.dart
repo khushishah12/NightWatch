@@ -47,6 +47,27 @@ abstract final class AppColors {
   static const Color criticalContainer = Color(0xFFFDECEC);
   static const Color onCriticalContainer = Color(0xFF68000B);
 
+  // WinterShield Frost & Cold-Safety Accents
+  static const Color winterNavy = Color(0xFF142840);
+  static const Color winterIce = Color(0xFF5A8FB8);
+  static const Color winterIceMuted = Color(0xFF8FB4D1);
+  static const Color winterFrostStart = Color(0xFFF4F8FC);
+  static const Color winterFrostEnd = Color(0xFFE7F0F8);
+  static const Color winterFrostBorder = Color(0xFFD0DFEC);
+  static const Color onWinterFrost = Color(0xFF19324D);
+
+  static const LinearGradient winterFrostGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [winterFrostStart, winterFrostEnd],
+  );
+
+  static const LinearGradient winterHeaderGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF19324D), Color(0xFF284D72)],
+  );
+
   static const Color shadowAmbient = Color(0x0D19324D);
 }
 

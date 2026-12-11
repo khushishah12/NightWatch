@@ -15,6 +15,7 @@ import 'package:nightwatch/models/ui_models.dart';
 import 'package:nightwatch/providers/caregiver_provider.dart';
 import 'package:nightwatch/providers/safety_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
+import 'package:nightwatch/providers/winter_shield_provider.dart';
 
 enum _AlertFilter {
   all('All'),
@@ -44,6 +45,7 @@ class _AlertsAndNotificationsScreenState
     final allAlerts = ref.watch(allSafetyAlertsProvider);
     final safetyState = ref.watch(safetyEngineProvider);
     final inboxState = ref.watch(notificationInboxProvider);
+    final winterState = ref.watch(winterShieldProvider);
     final filteredAlerts = allAlerts.where((alert) {
       return switch (_filter) {
         _AlertFilter.all => true,
@@ -268,6 +270,47 @@ class _AlertsAndNotificationsScreenState
             ),
             const SizedBox(height: AppSpacing.md),
           ],
+
+        const SizedBox(height: AppSpacing.sm),
+        // WinterShield Urgent vs Informational Summary Banner
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            gradient: AppColors.winterFrostGradient,
+            borderRadius: BorderRadius.circular(AppRadii.lg),
+            border: Border.all(color: AppColors.winterFrostBorder),
+          ),
+          child: Row(
+            children: [
+              const Icon(AppIcons.winterAc, color: AppColors.winterNavy),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'WinterShield: ${winterState.urgentAlerts.length} Urgent • ${winterState.informationalReminders.length} Informational',
+                      style: AppTypography.labelMd.copyWith(
+                        color: AppColors.winterNavy,
+                      ),
+                    ),
+                    Text(
+                      '${winterState.weather.fogLevel} (${winterState.weather.outdoorTempCelsius.toStringAsFixed(0)}°C Mock) • Readiness ${winterState.readinessPercentage}%',
+                      style: AppTypography.bodySm.copyWith(
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: () =>
+                    context.push(RoutePaths.caregiverWinterOverview),
+                child: const Text('Winter View'),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }

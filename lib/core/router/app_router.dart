@@ -10,6 +10,7 @@ import 'package:nightwatch/features/caregiver/presentation/add_loved_one_screen.
 import 'package:nightwatch/features/caregiver/presentation/alerts_and_notifications_screen.dart';
 import 'package:nightwatch/features/caregiver/presentation/caregiver_dashboard_screen.dart';
 import 'package:nightwatch/features/caregiver/presentation/caregiver_settings_screen.dart';
+import 'package:nightwatch/features/caregiver/presentation/caregiver_winter_overview_screen.dart';
 import 'package:nightwatch/features/caregiver/presentation/connection_status_screen.dart';
 import 'package:nightwatch/features/caregiver/presentation/family_notification_settings_screen.dart';
 import 'package:nightwatch/features/caregiver/presentation/family_profile_setup_screen.dart';
@@ -28,6 +29,8 @@ import 'package:nightwatch/features/elderly/presentation/emergency_contacts_scre
 import 'package:nightwatch/features/elderly/presentation/emergency_sos_screen.dart';
 import 'package:nightwatch/features/elderly/presentation/family_connections_screen.dart';
 import 'package:nightwatch/features/elderly/presentation/welfare_check_prompt_screen.dart';
+import 'package:nightwatch/features/elderly/presentation/winter_shield_screen.dart';
+import 'package:nightwatch/features/elderly/presentation/winter_wellness_checkin_screen.dart';
 import 'package:nightwatch/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:nightwatch/features/onboarding/presentation/permissions_privacy_screen.dart';
 import 'package:nightwatch/features/onboarding/presentation/splash_screen.dart';
@@ -250,6 +253,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: RouteNames.elderlyMonitoringPaused,
         builder: (context, state) => const ElderlyMonitoringPausedScreen(),
       ),
+      GoRoute(
+        path: RoutePaths.elderlyWinterShield,
+        name: RouteNames.elderlyWinterShield,
+        builder: (context, state) => const WinterShieldScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.elderlyWinterCheckIn,
+        name: RouteNames.elderlyWinterCheckIn,
+        builder: (context, state) => const WinterWellnessCheckInScreen(),
+      ),
 
       // Caregiver / Family role bottom navigation shell
       ShellRoute(
@@ -320,6 +333,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: RouteNames.caregiverNotificationSettings,
         builder: (context, state) =>
             const FamilyNotificationSettingsScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.caregiverWinterOverview,
+        name: RouteNames.caregiverWinterOverview,
+        builder: (context, state) => const CaregiverWinterOverviewScreen(),
       ),
     ],
   );

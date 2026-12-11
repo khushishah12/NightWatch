@@ -210,6 +210,13 @@ class _DailyCheckInScreenState extends ConsumerState<DailyCheckInScreen> {
           textStyle: AppTypography.titleLg.copyWith(color: AppColors.primary),
           onPressed: () => _select(_DailyCheckInResult.callFamily),
         ),
+        const SizedBox(height: AppSpacing.md),
+        NwButton(
+          label: 'Winter Wellness Check-in (5 Questions)',
+          variant: NwButtonVariant.neutral,
+          icon: AppIcons.winterAc,
+          onPressed: () => context.push(RoutePaths.elderlyWinterCheckIn),
+        ),
       ],
     );
   }

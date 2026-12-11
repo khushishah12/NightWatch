@@ -505,6 +505,49 @@ class ElderlyActivityScreen extends ConsumerWidget {
             ],
           ),
         ),
+        const SizedBox(height: AppSpacing.lg),
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            gradient: AppColors.winterFrostGradient,
+            borderRadius: BorderRadius.circular(AppRadii.xl),
+            border: Border.all(color: AppColors.winterFrostBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    AppIcons.winterAc,
+                    size: 20,
+                    color: AppColors.winterNavy,
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Text(
+                    'Winter Activity & Mobility',
+                    style: AppTypography.titleMd.copyWith(
+                      color: AppColors.winterNavy,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Gentle indoor movement helps maintain warmth and circulation during cold hours. Take short 2–3 minute indoor walks safely.',
+                style: AppTypography.bodySm.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              FilledButton.tonalIcon(
+                onPressed: () => context.push(RoutePaths.elderlyWinterShield),
+                icon: const Icon(AppIcons.thermostat, size: 18),
+                label: const Text('Open WinterShield Safety'),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }

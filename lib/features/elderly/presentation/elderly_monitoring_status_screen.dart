@@ -282,6 +282,45 @@ class ElderlyMonitoringStatusScreen extends ConsumerWidget {
                             ),
                           ),
                         ],
+                        const SizedBox(height: AppSpacing.lg),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          decoration: BoxDecoration(
+                            gradient: AppColors.winterFrostGradient,
+                            borderRadius: BorderRadius.circular(AppRadii.xl),
+                            border: Border.all(
+                              color: AppColors.winterFrostBorder,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Winter Fall Prevention',
+                                style: AppTypography.titleMd.copyWith(
+                                  color: AppColors.winterNavy,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Wear non-slip footwear indoors, keep hallway lights on, and avoid foggy outdoor steps while NightWatch fall-like motion detection stays active.',
+                                style: AppTypography.bodySm.copyWith(
+                                  color: AppColors.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              FilledButton.tonal(
+                                onPressed: () => context.push(
+                                  RoutePaths.elderlyWinterShield,
+                                ),
+                                child: const Text(
+                                  'Open Winter Fall Checklist',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),
