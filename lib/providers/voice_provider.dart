@@ -1,7 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nightwatch/core/localization/app_localizations.dart';
 import 'package:nightwatch/providers/settings_provider.dart';
+import 'package:nightwatch/services/device_action_service.dart';
 import 'package:nightwatch/services/voice_assistant_service.dart';
+
+final deviceActionGatewayProvider = Provider<DeviceActionGateway>((ref) {
+  return AndroidDeviceActionGateway();
+});
 
 final voiceAssistantGatewayProvider = Provider<VoiceAssistantGateway>((ref) {
   return AndroidVoiceAssistantGateway();

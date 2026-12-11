@@ -6,7 +6,10 @@ import 'package:nightwatch/core/theme/app_colors.dart';
 import 'package:nightwatch/core/theme/app_icons.dart';
 import 'package:nightwatch/core/theme/app_spacing.dart';
 import 'package:nightwatch/core/theme/app_typography.dart';
+import 'package:nightwatch/features/elderly/presentation/voice_command_assistant_sheet.dart';
 import 'package:nightwatch/models/user_role.dart';
+import 'package:nightwatch/providers/reminder_provider.dart';
+import 'package:nightwatch/providers/safety_provider.dart';
 
 class NwNavItem {
   const NwNavItem({
@@ -94,8 +97,59 @@ class NwBottomNavShell extends ConsumerWidget {
     final items = role == UserRole.elderly ? _elderlyItems : _familyItems;
     final isElderly = role == UserRole.elderly;
 
+    if (isElderly) {
+      ref.listen(
+        safetyEngineProvider.select((s) => s.activeWelfarePrompt),
+        (prev, next) {
+          if (next != null &&
+              next.isPending &&
+              prev?.promptId != next.promptId &&
+              currentPath != RoutePaths.elderlyWelfareCheck) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (context.mounted) {
+                context.push(RoutePaths.elderlyWelfareCheck);
+              }
+            });
+          }
+        },
+      );
+
+      ref.listen(
+        reminderProvider.select((s) => s.ringingReminder),
+        (prev, next) {
+          if (next != null &&
+              prev?.reminderId != next.reminderId &&
+              currentPath != RoutePaths.elderlyReminderAlarm) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (context.mounted) {
+                context.push(RoutePaths.elderlyReminderAlarm);
+              }
+            });
+          }
+        },
+      );
+    }
+
     return Scaffold(
       backgroundColor: AppColors.surface,
+      floatingActionButton: isElderly
+          ? FloatingActionButton.extended(
+              heroTag: 'nightwatch_voice_fab',
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.onPrimary,
+              icon: const Icon(AppIcons.mic),
+              label: const Text('Voice Assistant'),
+              onPressed: () {
+                showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  showDragHandle: true,
+                  builder: (_) => const VoiceCommandAssistantSheet(),
+                );
+              },
+            )
+          : null,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       body: SafeArea(
         bottom: false,
         child: Center(

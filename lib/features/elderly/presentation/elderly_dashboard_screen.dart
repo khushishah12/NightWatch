@@ -41,20 +41,6 @@ class ElderlyDashboardScreen extends ConsumerWidget {
     final routineEval = ref.watch(elderlyRoutineEvaluationProvider);
     final safetyState = ref.watch(safetyEngineProvider);
     final activePrompt = safetyState.activeWelfarePrompt;
-    ref.listen(
-      safetyEngineProvider.select((s) => s.activeWelfarePrompt),
-      (prev, next) {
-        if (next != null &&
-            next.isPending &&
-            prev?.promptId != next.promptId) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (context.mounted) {
-              context.push(RoutePaths.elderlyWelfareCheck);
-            }
-          });
-        }
-      },
-    );
     final l10n = ref.watch(l10nProvider);
     final isFreshAccount = ref.watch(isFreshAccountProvider);
     final connState = ref.watch(localConnectionProvider);
@@ -194,7 +180,7 @@ class ElderlyDashboardScreen extends ConsumerWidget {
               clipBehavior: Clip.none,
               children: [
                 InkWell(
-                  onTap: () => context.push(RoutePaths.elderlyWelfareCheck),
+                  onTap: () => context.push(RoutePaths.elderlyAlerts),
                   borderRadius: AppRadii.pillBorderRadius,
                   child: Container(
                     width: 48,
@@ -513,11 +499,27 @@ class ElderlyDashboardScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  FilledButton.tonal(
-                    onPressed: () => ref
-                        .read(reminderProvider.notifier)
-                        .acknowledgeReminder(due.reminderId),
-                    child: const Text('Done / Taken'),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: () {
+                          ref
+                              .read(reminderProvider.notifier)
+                              .triggerAlarmPreview(due);
+                          context.push(RoutePaths.elderlyReminderAlarm);
+                        },
+                        icon: const Icon(AppIcons.alarm, size: 18),
+                        label: const Text('Ring Alarm Screen'),
+                      ),
+                      FilledButton.tonal(
+                        onPressed: () => ref
+                            .read(reminderProvider.notifier)
+                            .acknowledgeReminder(due.reminderId),
+                        child: const Text('Done / Taken'),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -566,7 +568,7 @@ class ElderlyDashboardScreen extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                '${winterState.weather.outdoorTempCelsius.toStringAsFixed(0)}°C ${winterState.weather.conditionLabel} (Mock) • '
+                '${winterState.weather.outdoorTempCelsius.toStringAsFixed(0)}°C ${winterState.weather.conditionLabel} (${winterState.weather.dataOrigin == WeatherDataOrigin.liveApi ? 'Live GPS' : 'Mock'}) • '
                 'Indoor: ${winterState.coldRecord.indoorTempCelsius != null ? '${winterState.coldRecord.indoorTempCelsius!.toStringAsFixed(1)}°C' : 'Enter manually'}',
                 style: AppTypography.bodySm.copyWith(
                   color: AppColors.onSurface,

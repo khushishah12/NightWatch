@@ -62,10 +62,11 @@ enum IndoorTempSource {
   }
 }
 
-/// Clearly labelled weather data origin (mock/placeholder in this phase).
+/// Clearly labelled weather data origin (live Open-Meteo API vs mock/placeholder).
 enum WeatherDataOrigin {
   mockWeather('mock_weather', 'Mock Weather Data (Prototype Placeholder)'),
-  apiPlaceholder('api_placeholder', 'Weather API Not Connected');
+  apiPlaceholder('api_placeholder', 'Weather API Not Connected'),
+  liveApi('live_api', 'Live Weather via Open-Meteo (GPS)');
 
   const WeatherDataOrigin(this.id, this.label);
 

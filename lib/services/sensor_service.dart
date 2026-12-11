@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:nightwatch/core/configuration/sensor_config.dart';
@@ -188,6 +189,7 @@ class SensorService {
   DateTime? _lastAccelAcceptedAt;
   DateTime? _lastGyroAcceptedAt;
   DateTime? _currentWindowStart;
+  DateTime? _lastBurstFlushAt;
   final List<SensorReadingModel> _pendingBuffer = [];
   Future<void> _flushChain = Future<void>.value();
 
@@ -606,6 +608,22 @@ class SensorService {
 
     if (_pendingBuffer.length >= _config.maxReadingsPerBatch) {
       unawaited(flushPendingReadings());
+      return;
+    }
+
+    // Immediate burst flush for abrupt shaking / sharp rotational jolts so the
+    // real-time safety engine can launch voice assistant immediately.
+    final mag = math.sqrt(
+      reading.x * reading.x + reading.y * reading.y + reading.z * reading.z,
+    );
+    final isSpike = isAccel ? (mag - 9.80665).abs() >= 7.2 : mag >= 3.0;
+    if (isSpike && _pendingBuffer.length >= 2) {
+      final now = reading.timestamp;
+      if (_lastBurstFlushAt == null ||
+          now.difference(_lastBurstFlushAt!).inMilliseconds >= 1200) {
+        _lastBurstFlushAt = now;
+        unawaited(flushPendingReadings());
+      }
     }
   }
 

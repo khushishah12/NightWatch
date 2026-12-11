@@ -9,10 +9,16 @@ import 'package:nightwatch/providers/caregiver_provider.dart';
 import 'package:nightwatch/providers/data_providers.dart';
 import 'package:nightwatch/providers/safety_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
+import 'package:nightwatch/providers/voice_provider.dart';
+import 'package:nightwatch/services/weather_service.dart';
 import 'package:nightwatch/services/winter_shield_service.dart';
 
 final winterShieldServiceProvider = Provider<WinterShieldService>((ref) {
   return const WinterShieldService();
+});
+
+final weatherServiceProvider = Provider<WeatherService>((ref) {
+  return const WeatherService();
 });
 
 class WinterShieldUiState {
@@ -24,6 +30,8 @@ class WinterShieldUiState {
     required this.readinessChecklist,
     required this.checkIns,
     this.caregiverAlerts = const [],
+    this.isFetchingLiveWeather = false,
+    this.liveWeatherMessage,
   });
 
   final WinterColdSafetyRecord coldRecord;
@@ -33,6 +41,8 @@ class WinterShieldUiState {
   final List<WinterChecklistItem> readinessChecklist;
   final List<WinterWellnessCheckInModel> checkIns;
   final List<WinterCaregiverAlertSummary> caregiverAlerts;
+  final bool isFetchingLiveWeather;
+  final String? liveWeatherMessage;
 
   WinterWellnessCheckInModel? get latestCheckIn =>
       checkIns.isNotEmpty ? checkIns.first : null;
@@ -57,6 +67,10 @@ class WinterShieldUiState {
 }
 
 class WinterShieldNotifier extends Notifier<WinterShieldUiState> {
+  WinterWeatherAdvisory? _liveWeather;
+  bool _isFetchingWeather = false;
+  String? _liveWeatherMessage;
+
   @override
   WinterShieldUiState build() {
     ref.watch(currentUserProvider);
@@ -73,7 +87,8 @@ class WinterShieldNotifier extends Notifier<WinterShieldUiState> {
     final userId = _userId;
 
     final cold = repo.loadColdSafety(userId);
-    final weather = service.advisoryForScenario(cold.weatherScenarioId);
+    final weather =
+        _liveWeather ?? service.advisoryForScenario(cold.weatherScenarioId);
     final allChecklists = repo.loadChecklists(
       userId,
       defaultFactory: WinterShieldService.defaultChecklists,
@@ -110,6 +125,8 @@ class WinterShieldNotifier extends Notifier<WinterShieldUiState> {
       readinessChecklist: readinessChecklist,
       checkIns: checkIns,
       caregiverAlerts: alerts,
+      isFetchingLiveWeather: _isFetchingWeather,
+      liveWeatherMessage: _liveWeatherMessage,
     );
   }
 
@@ -194,6 +211,8 @@ class WinterShieldNotifier extends Notifier<WinterShieldUiState> {
   }
 
   Future<void> setWeatherScenario(String scenarioId) async {
+    _liveWeather = null;
+    _liveWeatherMessage = null;
     final repo = ref.read(winterShieldRepositoryProvider);
     final updated = state.coldRecord.copyWith(
       weatherScenarioId: scenarioId,
@@ -201,6 +220,55 @@ class WinterShieldNotifier extends Notifier<WinterShieldUiState> {
     );
     await repo.saveColdSafety(updated);
     if (ref.mounted) state = _computeState();
+  }
+
+  Future<bool> fetchLiveWeatherWithLocation({
+    bool requestPermission = true,
+  }) async {
+    if (_isFetchingWeather) return false;
+    _isFetchingWeather = true;
+    _liveWeatherMessage = 'Checking device location and live weather...';
+    if (ref.mounted) state = _computeState();
+
+    try {
+      final device = ref.read(deviceActionGatewayProvider);
+      if (requestPermission) {
+        final granted = await device.requestLocationPermission();
+        if (ref.mounted) {
+          ref.read(permissionsUiProvider.notifier).setLocation(granted);
+        }
+        if (!granted) {
+          _liveWeatherMessage =
+              'Location permission needed to fetch live outdoor weather. Showing prototype weather.';
+          return false;
+        }
+      }
+
+      final loc = await device.getCurrentLocation();
+      if (!loc.granted || loc.latitude == null || loc.longitude == null) {
+        _liveWeatherMessage =
+            'GPS fix unavailable right now. Ensure device Location is turned on.';
+        return false;
+      }
+
+      final live = await ref.read(weatherServiceProvider).fetchLiveWeather(
+            latitude: loc.latitude!,
+            longitude: loc.longitude!,
+          );
+      if (live == null) {
+        _liveWeatherMessage =
+            'Unable to reach Open-Meteo weather service. Check internet connectivity.';
+        return false;
+      }
+
+      _liveWeather = live;
+      _liveWeatherMessage =
+          'Updated live weather for your location via Open-Meteo.';
+      return true;
+    } finally {
+      _isFetchingWeather = false;
+      if (ref.mounted) state = _computeState();
+    }
   }
 
   Future<void> setManualIndoorTemp(double tempCelsius) async {

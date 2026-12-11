@@ -1,9 +1,16 @@
 package com.nightwatch.nightwatch
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorManager
+import android.location.Location
+import android.location.LocationManager
+import android.media.AudioAttributes
+import android.media.Ringtone
+import android.media.RingtoneManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
@@ -12,7 +19,11 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.provider.Settings
+import androidx.core.content.ContextCompat
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -36,6 +47,8 @@ class MainActivity : FlutterActivity() {
     private var speechRecognizer: SpeechRecognizer? = null
     private var pendingSpeakResult: MethodChannel.Result? = null
     private var pendingListenResult: MethodChannel.Result? = null
+    private var activeAlarmRingtone: Ringtone? = null
+    private var activeVibrator: Vibrator? = null
     private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -160,6 +173,70 @@ class MainActivity : FlutterActivity() {
                     result.success(true)
                 }
 
+                "getCurrentLocation" -> {
+                    val fineGranted = ContextCompat.checkSelfPermission(
+                        this,
+                        Manifest.permission.ACCESS_FINE_LOCATION
+                    ) == PackageManager.PERMISSION_GRANTED
+                    val coarseGranted = ContextCompat.checkSelfPermission(
+                        this,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (!fineGranted && !coarseGranted) {
+                        result.success(
+                            mapOf(
+                                "granted" to false,
+                                "latitude" to null,
+                                "longitude" to null
+                            )
+                        )
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val lm = getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+                        var best: Location? = null
+                        val providers = listOf(
+                            LocationManager.GPS_PROVIDER,
+                            LocationManager.NETWORK_PROVIDER,
+                            LocationManager.PASSIVE_PROVIDER
+                        )
+                        for (p in providers) {
+                            try {
+                                val loc = lm?.getLastKnownLocation(p)
+                                if (loc != null && (best == null || loc.time > best.time)) {
+                                    best = loc
+                                }
+                            } catch (_: SecurityException) {
+                            }
+                        }
+                        if (best != null) {
+                            result.success(
+                                mapOf(
+                                    "granted" to true,
+                                    "latitude" to best.latitude,
+                                    "longitude" to best.longitude
+                                )
+                            )
+                        } else {
+                            result.success(
+                                mapOf(
+                                    "granted" to true,
+                                    "latitude" to null,
+                                    "longitude" to null
+                                )
+                            )
+                        }
+                    } catch (_: Exception) {
+                        result.success(
+                            mapOf(
+                                "granted" to true,
+                                "latitude" to null,
+                                "longitude" to null
+                            )
+                        )
+                    }
+                }
+
                 else -> result.notImplemented()
             }
         }
@@ -277,6 +354,89 @@ class MainActivity : FlutterActivity() {
                     }
                 }
 
+                "startAlarmRingtone" -> {
+                    mainHandler.post {
+                        try {
+                            activeAlarmRingtone?.stop()
+                            val alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                            val ringtone = RingtoneManager.getRingtone(applicationContext, alarmUri)
+                            if (ringtone != null) {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                                    ringtone.isLooping = true
+                                }
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                                    ringtone.audioAttributes = AudioAttributes.Builder()
+                                        .setUsage(AudioAttributes.USAGE_ALARM)
+                                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                        .build()
+                                }
+                                ringtone.play()
+                                activeAlarmRingtone = ringtone
+                            }
+                            val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                val vm = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                                vm?.defaultVibrator
+                            } else {
+                                @Suppress("DEPRECATION")
+                                getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                            }
+                            activeVibrator = vibrator
+                            if (vibrator != null && vibrator.hasVibrator()) {
+                                val pattern = longArrayOf(0, 600, 400, 600, 800)
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    vibrator.vibrate(VibrationEffect.createWaveform(pattern, 0))
+                                } else {
+                                    @Suppress("DEPRECATION")
+                                    vibrator.vibrate(pattern, 0)
+                                }
+                            }
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
+                    }
+                }
+
+                "stopAlarmRingtone" -> {
+                    mainHandler.post {
+                        try {
+                            activeAlarmRingtone?.stop()
+                            activeAlarmRingtone = null
+                            activeVibrator?.cancel()
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
+                    }
+                }
+
+                "makePhoneCall" -> {
+                    val number = call.argument<String>("phoneNumber")?.trim() ?: ""
+                    if (number.isEmpty()) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val cleaned = number.replace(Regex("""[^0-9+*#]"""), "")
+                        val uri = Uri.parse("tel:$cleaned")
+                        val canCallDirectly = ContextCompat.checkSelfPermission(
+                            this,
+                            Manifest.permission.CALL_PHONE
+                        ) == PackageManager.PERMISSION_GRANTED
+                        val intent = Intent(
+                            if (canCallDirectly) Intent.ACTION_CALL else Intent.ACTION_DIAL,
+                            uri
+                        ).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(intent)
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
+                }
+
                 else -> result.notImplemented()
             }
         }
@@ -284,6 +444,8 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         try {
+            activeAlarmRingtone?.stop()
+            activeVibrator?.cancel()
             if (sensorWakeLock?.isHeld == true) {
                 sensorWakeLock?.release()
             }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +17,7 @@ import 'package:nightwatch/providers/sensor_provider.dart';
 import 'package:nightwatch/providers/settings_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
 import 'package:nightwatch/providers/voice_provider.dart';
+import 'package:nightwatch/providers/winter_shield_provider.dart';
 
 /// Permissions explanation and privacy consent screen matching Stitch
 /// `permissions_and_privacy/code.html`.
@@ -38,12 +41,73 @@ class _PermissionsPrivacyScreenState
     final micGranted = await ref
         .read(voiceAssistantServiceProvider)
         .requestPermission();
+    final deviceGateway = ref.read(deviceActionGatewayProvider);
+    final locGranted = await deviceGateway.requestLocationPermission();
+    await deviceGateway.requestPhoneCallPermission();
+    ref.read(permissionsUiProvider.notifier).setLocation(locGranted);
+    if (locGranted) {
+      unawaited(
+        ref
+            .read(winterShieldProvider.notifier)
+            .fetchLiveWeatherWithLocation(requestPermission: false),
+      );
+    }
     if (!mounted) return;
     setState(() {
-      _permissionStatusMsg = micGranted
-          ? 'Motion, Notifications, Battery Exemption, and Microphone voice permissions updated.'
-          : 'Sensor & Notification permissions requested. Allow Microphone to reply by voice.';
+      _permissionStatusMsg =
+          'Permissions updated: Motion, Battery Exemption${micGranted ? ', Voice' : ''}${locGranted ? ', Location (Live Weather)' : ''}.';
     });
+  }
+
+  void _showAttachedPrivacyPolicy() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(AppIcons.policy, color: AppColors.primary),
+            SizedBox(width: 8),
+            Expanded(child: Text('NightWatch Privacy Policy')),
+          ],
+        ),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Effective Date: December 2026 • NightWatch & WinterShield',
+                  style: AppTypography.labelSm.copyWith(
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                const Text(
+                  '1. On-Device Sensor Monitoring\n'
+                  'NightWatch uses your smartphone accelerometer and gyroscope to detect abrupt shaking, unusual inactivity, or routine deviations. NightWatch NEVER captures continuous camera video or background audio recordings.\n\n'
+                  '2. Voice Assistant (English, Hindi, Gujarati)\n'
+                  'Microphone access is activated only during active welfare checks, alarms, or when you tap the Voice Assistant button to respond or run a hands-free command.\n\n'
+                  '3. Location & Winter Weather\n'
+                  'Approximate GPS location is requested strictly to update WinterShield outdoor temperature & fog advisories via Open-Meteo and to assist family contacts during SOS emergencies.\n\n'
+                  '4. Family Contacts & Caregiver Sharing\n'
+                  'Emergency contacts, medicine schedules, and safety alerts are stored locally on your device in structured JSON and shared only with approved family caregivers when consent is active.\n\n'
+                  '5. Your Rights & Controls\n'
+                  'You may pause monitoring, revoke caregiver access, export your JSON records, or disable permissions anytime from NightWatch Settings.',
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Close Policy'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _handleContinue() {
@@ -286,17 +350,67 @@ class _PermissionsPrivacyScreenState
                           icon: AppIcons.location,
                           iconBg: AppColors.secondaryContainer,
                           iconFg: AppColors.onSecondaryContainer,
-                          title: 'Emergency Location',
-                          tag: 'Optional',
+                          title: 'Location & Live Weather',
+                          tag: 'Recommended',
                           tagIsPrimary: false,
                           collected:
-                              'Approximate location only if you trigger Emergency SOS.',
+                              'GPS coordinates for local winter weather and SOS emergencies.',
                           why:
-                              'Helps family find you if you ask for urgent help.',
+                              'Updates WinterShield outdoor temperature/fog and helps family find you in SOS.',
                           isEnabled: permState.locationEnabled,
-                          onChanged: notifier.setLocation,
+                          onChanged: (enabled) async {
+                            notifier.setLocation(enabled);
+                            if (enabled) {
+                              await ref
+                                  .read(winterShieldProvider.notifier)
+                                  .fetchLiveWeatherWithLocation();
+                            }
+                          },
                         ),
                         const SizedBox(height: AppSpacing.md),
+
+                        // Attached Privacy Policy Document Card
+                        NwCard(
+                          borderRadius: AppRadii.lg,
+                          backgroundColor: AppColors.surfaceContainer,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(
+                                    AppIcons.policy,
+                                    color: AppColors.primary,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: AppSpacing.xs),
+                                  Expanded(
+                                    child: Text(
+                                      'Attached Privacy Policy',
+                                      style: AppTypography.titleMd.copyWith(
+                                        color: AppColors.onSurface,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Covers motion sensors, on-device voice assistant (EN/HI/GU), optional GPS weather, and family consent.',
+                                style: AppTypography.bodySm.copyWith(
+                                  color: AppColors.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              OutlinedButton.icon(
+                                onPressed: _showAttachedPrivacyPolicy,
+                                icon: const Icon(AppIcons.policy, size: 18),
+                                label: const Text('View Attached Privacy Policy'),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
 
                         InkWell(
                           onTap: () {

@@ -20,6 +20,7 @@ import 'package:nightwatch/features/caregiver/presentation/loved_ones_list_scree
 import 'package:nightwatch/features/elderly/presentation/connection_request_approval_screen.dart';
 import 'package:nightwatch/features/elderly/presentation/daily_check_in_screen.dart';
 import 'package:nightwatch/features/elderly/presentation/elderly_activity_screen.dart';
+import 'package:nightwatch/features/elderly/presentation/elderly_alerts_screen.dart';
 import 'package:nightwatch/features/elderly/presentation/elderly_dashboard_screen.dart';
 import 'package:nightwatch/features/elderly/presentation/elderly_monitoring_paused_screen.dart';
 import 'package:nightwatch/features/elderly/presentation/elderly_monitoring_status_screen.dart';
@@ -28,6 +29,7 @@ import 'package:nightwatch/features/elderly/presentation/elderly_settings_screen
 import 'package:nightwatch/features/elderly/presentation/emergency_contacts_screen.dart';
 import 'package:nightwatch/features/elderly/presentation/emergency_sos_screen.dart';
 import 'package:nightwatch/features/elderly/presentation/family_connections_screen.dart';
+import 'package:nightwatch/features/elderly/presentation/medicine_alarm_screen.dart';
 import 'package:nightwatch/features/elderly/presentation/welfare_check_prompt_screen.dart';
 import 'package:nightwatch/features/elderly/presentation/winter_shield_screen.dart';
 import 'package:nightwatch/features/elderly/presentation/winter_wellness_checkin_screen.dart';
@@ -262,6 +264,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.elderlyWinterCheckIn,
         name: RouteNames.elderlyWinterCheckIn,
         builder: (context, state) => const WinterWellnessCheckInScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.elderlyReminderAlarm,
+        name: RouteNames.elderlyReminderAlarm,
+        builder: (context, state) => const MedicineAlarmScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.elderlyAlerts,
+        name: RouteNames.elderlyAlerts,
+        builder: (context, state) => const ElderlyAlertsScreen(),
       ),
 
       // Caregiver / Family role bottom navigation shell

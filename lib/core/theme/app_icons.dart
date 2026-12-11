@@ -39,6 +39,10 @@ abstract final class AppIcons {
   static const IconData verifiedUser = Icons.verified_user_rounded;
   static const IconData schedule = Icons.schedule_rounded;
   static const IconData timer = Icons.timer_outlined;
+  static const IconData alarm = Icons.alarm_rounded;
+  static const IconData snooze = Icons.snooze_rounded;
+  static const IconData mic = Icons.mic_rounded;
+  static const IconData policy = Icons.policy_outlined;
   static const IconData thumbUp = Icons.thumb_up_rounded;
   static const IconData emergency = Icons.emergency_rounded;
   static const IconData taskAlt = Icons.task_alt_rounded;

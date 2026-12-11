@@ -261,6 +261,53 @@ class ElderlyUiNotifier extends Notifier<ElderlyUiState> {
           .toList(),
     );
   }
+
+  /// Adds a trusted family member across both Family Connections and Emergency
+  /// Call Contacts (used by onboarding quick setup and Voice Command Assistant).
+  void addFamilyMemberAndContact({
+    required String name,
+    String relationship = 'Family Member',
+    required String phoneNumber,
+  }) {
+    final cleanName = name.trim();
+    final cleanRel = relationship.trim().isEmpty
+        ? 'Family Member'
+        : relationship.trim();
+    final cleanPhone = phoneNumber.trim();
+    if (cleanName.isEmpty) return;
+
+    if (cleanPhone.isNotEmpty) {
+      addEmergencyContact(
+        name: cleanName,
+        relationship: cleanRel,
+        phoneNumber: cleanPhone,
+      );
+    }
+
+    final parts = cleanName.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    final initials = parts.length >= 2
+        ? '${parts.first[0]}${parts[1][0]}'.toUpperCase()
+        : (cleanName.length >= 2
+              ? cleanName.substring(0, 2).toUpperCase()
+              : cleanName.toUpperCase());
+
+    final alreadyExists = state.familyConnections.any(
+      (c) => c.name.toLowerCase() == cleanName.toLowerCase(),
+    );
+    if (!alreadyExists) {
+      final newConn = FamilyConnectionItem(
+        id: 'fc-${DateTime.now().millisecondsSinceEpoch}',
+        name: cleanName,
+        relationship: cleanRel,
+        initials: initials,
+        isPrimary: state.familyConnections.isEmpty,
+        statusLabel: 'Connected',
+      );
+      state = state.copyWith(
+        familyConnections: [...state.familyConnections, newConn],
+      );
+    }
+  }
 }
 
 final elderlyUiProvider = NotifierProvider<ElderlyUiNotifier, ElderlyUiState>(

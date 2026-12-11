@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nightwatch/core/configuration/sensor_config.dart';
 import 'package:nightwatch/models/domain_enums.dart';
+import 'package:nightwatch/models/sensor_reading_model.dart';
 import 'package:nightwatch/models/user_role.dart';
 import 'package:nightwatch/providers/auth_provider.dart';
 import 'package:nightwatch/providers/data_providers.dart';
@@ -81,16 +82,33 @@ final sensorConfigProvider =
       SensorConfigNotifier.new,
     );
 
+/// Broadcast stream of freshly captured sensor batches for real-time abrupt
+/// shake & unusual-activity evaluation without creating provider cycles.
+final realtimeSensorBatchStreamProvider =
+    Provider<StreamController<List<SensorReadingModel>>>((ref) {
+      final controller = StreamController<List<SensorReadingModel>>.broadcast();
+      ref.onDispose(() {
+        unawaited(controller.close());
+      });
+      return controller;
+    });
+
 /// Dedicated [SensorService] instance wired into the NightWatch data pipeline.
 final sensorServiceProvider = Provider<SensorService>((ref) {
   final pipeline = ref.watch(sensorPipelineServiceProvider);
+  final batchStream = ref.watch(realtimeSensorBatchStreamProvider);
   final initialConfig = ref.read(sensorConfigProvider);
   final service = SensorService(
     streamSource: ref.watch(sensorStreamSourceProvider),
     platformGateway: ref.watch(sensorPlatformGatewayProvider),
     backgroundGateway: ref.watch(backgroundMonitoringGatewayProvider),
     initialConfig: initialConfig,
-    onBatchReady: (batch) => pipeline.ingestBatch(batch),
+    onBatchReady: (batch) async {
+      await pipeline.ingestBatch(batch);
+      if (!batchStream.isClosed) {
+        batchStream.add(batch);
+      }
+    },
     onAggregationTick: (start, end) async {
       if (!ref.mounted) return;
       final userId = ref.read(currentUserProvider)?.id ?? 'elderly_001';

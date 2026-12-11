@@ -58,6 +58,7 @@ class RoutineConfigModel {
     this.checkInGraceMinutes = 90,
     this.usualActivityPreference = UsualActivityPreference.lightMovement,
     this.consecutiveWindowsBeforeDeviation = 3,
+    this.activeDaysOfWeek = const [1, 2, 3, 4, 5, 6, 7],
   });
 
   final int wakeHour;
@@ -71,11 +72,16 @@ class RoutineConfigModel {
   final int checkInGraceMinutes;
   final UsualActivityPreference usualActivityPreference;
   final int consecutiveWindowsBeforeDeviation;
+  /// ISO weekday numbers (1=Mon .. 7=Sun) where daytime routine checks apply.
+  final List<int> activeDaysOfWeek;
 
   int get wakeTotalMinutes => wakeHour * 60 + wakeMinute;
   int get sleepTotalMinutes => sleepHour * 60 + sleepMinute;
 
   bool isWithinAwakeHours(DateTime localTime) {
+    if (!activeDaysOfWeek.contains(localTime.weekday)) {
+      return false;
+    }
     final mins = localTime.hour * 60 + localTime.minute;
     if (wakeTotalMinutes < sleepTotalMinutes) {
       return mins >= wakeTotalMinutes && mins < sleepTotalMinutes;
@@ -95,6 +101,7 @@ class RoutineConfigModel {
     int? checkInGraceMinutes,
     UsualActivityPreference? usualActivityPreference,
     int? consecutiveWindowsBeforeDeviation,
+    List<int>? activeDaysOfWeek,
   }) {
     final nextConsecutive =
         consecutiveWindowsBeforeDeviation ??
@@ -129,6 +136,7 @@ class RoutineConfigModel {
       usualActivityPreference:
           usualActivityPreference ?? this.usualActivityPreference,
       consecutiveWindowsBeforeDeviation: nextConsecutive,
+      activeDaysOfWeek: activeDaysOfWeek ?? this.activeDaysOfWeek,
     );
   }
 
@@ -145,10 +153,24 @@ class RoutineConfigModel {
       'check_in_grace_minutes': checkInGraceMinutes,
       'usual_activity_preference': usualActivityPreference.id,
       'consecutive_windows_before_deviation': consecutiveWindowsBeforeDeviation,
+      'active_days_of_week': activeDaysOfWeek,
     };
   }
 
   factory RoutineConfigModel.fromJson(Map<String, dynamic> json) {
+    final rawDays = json['active_days_of_week'];
+    final parsedDays = <int>[];
+    if (rawDays is List) {
+      for (final d in rawDays) {
+        if (d is num) {
+          final v = d.toInt();
+          if (v >= 1 && v <= 7 && !parsedDays.contains(v)) {
+            parsedDays.add(v);
+          }
+        }
+      }
+      parsedDays.sort();
+    }
     return RoutineConfigModel(
       wakeHour: ModelValidation.requireInt(
         json,
@@ -223,6 +245,8 @@ class RoutineConfigModel {
         max: 20,
         defaultValue: 3,
       ),
+      activeDaysOfWeek:
+          parsedDays.isEmpty ? const [1, 2, 3, 4, 5, 6, 7] : parsedDays,
     );
   }
 }

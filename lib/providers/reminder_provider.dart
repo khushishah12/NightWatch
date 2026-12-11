@@ -21,10 +21,12 @@ class ReminderState {
   const ReminderState({
     this.reminders = const [],
     this.dueReminders = const [],
+    this.ringingReminder,
   });
 
   final List<ReminderModel> reminders;
   final List<ReminderModel> dueReminders;
+  final ReminderModel? ringingReminder;
 }
 
 class ReminderNotifier extends Notifier<ReminderState> {
@@ -68,6 +70,7 @@ class ReminderNotifier extends Notifier<ReminderState> {
     String? notes,
     required int hour,
     required int minute,
+    List<int> daysOfWeek = const [1, 2, 3, 4, 5, 6, 7],
     String createdByContactName = 'Primary Family Contact',
     bool voiceAnnouncementEnabled = true,
   }) async {
@@ -78,6 +81,7 @@ class ReminderNotifier extends Notifier<ReminderState> {
           notes: notes,
           hour: hour,
           minute: minute,
+          daysOfWeek: daysOfWeek,
           createdByContactName: createdByContactName,
           voiceAnnouncementEnabled: voiceAnnouncementEnabled,
         );
@@ -96,8 +100,58 @@ class ReminderNotifier extends Notifier<ReminderState> {
       final items = ref.read(reminderRepositoryProvider).getReminders(
             elderlyUserId: _userId,
           );
-      state = ReminderState(reminders: items, dueReminders: remainingDue);
+      final clearRinging =
+          state.ringingReminder?.reminderId == reminderId
+              ? (remainingDue.isNotEmpty ? remainingDue.first : null)
+              : state.ringingReminder;
+      state = ReminderState(
+        reminders: items,
+        dueReminders: remainingDue,
+        ringingReminder: clearRinging,
+      );
     }
+  }
+
+  Future<void> snoozeReminder(
+    String reminderId, {
+    int snoozeMinutes = 10,
+    DateTime? now,
+  }) async {
+    await ref
+        .read(reminderServiceProvider)
+        .snoozeReminder(reminderId, snoozeMinutes: snoozeMinutes, now: now);
+    if (ref.mounted) {
+      final remainingDue = state.dueReminders
+          .where((r) => r.reminderId != reminderId)
+          .toList(growable: false);
+      final items = ref.read(reminderRepositoryProvider).getReminders(
+            elderlyUserId: _userId,
+          );
+      state = ReminderState(
+        reminders: items,
+        dueReminders: remainingDue,
+        ringingReminder: remainingDue.isNotEmpty ? remainingDue.first : null,
+      );
+    }
+  }
+
+  void triggerAlarmPreview(ReminderModel reminder) {
+    final withoutDup = state.dueReminders
+        .where((r) => r.reminderId != reminder.reminderId)
+        .toList(growable: false);
+    state = ReminderState(
+      reminders: state.reminders,
+      dueReminders: [reminder, ...withoutDup],
+      ringingReminder: reminder,
+    );
+  }
+
+  void dismissRingingOverlay() {
+    state = ReminderState(
+      reminders: state.reminders,
+      dueReminders: state.dueReminders,
+      ringingReminder: null,
+    );
   }
 
   Future<void> deleteReminder(String reminderId) async {
@@ -113,14 +167,18 @@ class ReminderNotifier extends Notifier<ReminderState> {
           elderlyUserId: _userId,
           language: language,
           now: now,
+          speakAnnouncement: false,
+          deliverLocalNotification: false,
         );
     if (ref.mounted && fired.isNotEmpty) {
       final items = ref.read(reminderRepositoryProvider).getReminders(
             elderlyUserId: _userId,
           );
+      final combinedDue = [...fired, ...state.dueReminders];
       state = ReminderState(
         reminders: items,
-        dueReminders: [...fired, ...state.dueReminders],
+        dueReminders: combinedDue,
+        ringingReminder: state.ringingReminder ?? fired.first,
       );
     }
     return fired;
@@ -131,7 +189,11 @@ class ReminderNotifier extends Notifier<ReminderState> {
           elderlyUserId: _userId,
         );
     _syncTimer(items);
-    state = ReminderState(reminders: items, dueReminders: state.dueReminders);
+    state = ReminderState(
+      reminders: items,
+      dueReminders: state.dueReminders,
+      ringingReminder: state.ringingReminder,
+    );
   }
 }
 

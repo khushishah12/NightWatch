@@ -5,6 +5,7 @@ import 'package:nightwatch/core/utils/date_time_utils.dart';
 import 'package:nightwatch/models/domain_enums.dart';
 import 'package:nightwatch/models/notification_model.dart';
 import 'package:nightwatch/models/safety_event_model.dart';
+import 'package:nightwatch/models/sensor_reading_model.dart';
 import 'package:nightwatch/models/ui_models.dart';
 import 'package:nightwatch/models/user_role.dart';
 import 'package:nightwatch/providers/activity_provider.dart';
@@ -63,9 +64,22 @@ class SafetyEngineState {
 
 class SafetyEngineNotifier extends Notifier<SafetyEngineState> {
   bool _isEvaluating = false;
+  StreamSubscription<List<SensorReadingModel>>? _batchSub;
 
   @override
   SafetyEngineState build() {
+    _batchSub?.cancel();
+    _batchSub = ref
+        .read(realtimeSensorBatchStreamProvider)
+        .stream
+        .listen((batch) {
+          unawaited(evaluateRealtimeBatch(batch));
+        });
+    ref.onDispose(() {
+      _batchSub?.cancel();
+      _batchSub = null;
+    });
+
     ref.listen(
       sensorControllerProvider.select((s) => s.totalAggregatedWindows),
       (prev, next) => unawaited(evaluateNow()),
@@ -123,6 +137,7 @@ class SafetyEngineNotifier extends Notifier<SafetyEngineState> {
       final userId = ref.read(currentUserProvider)?.id ?? 'elderly_001';
       final elderlyName = ref.read(elderlyUiProvider).profileName;
       final routineEval = ref.read(elderlyRoutineEvaluationProvider);
+      final routineConfig = ref.read(routineConfigProvider);
       final sensorSnap = ref.read(sensorControllerProvider);
       final paused = ref.read(appSettingsProvider).monitoringPaused;
 
@@ -139,6 +154,7 @@ class SafetyEngineNotifier extends Notifier<SafetyEngineState> {
         routineEvaluation: routineEval,
         sensorSnapshot: sensorSnap,
         recentReadings: recentReadings,
+        routineConfig: routineConfig,
         isMonitoringPaused: paused,
         isDeviceOnline: isDeviceOnline,
         isAppSuspended: isAppSuspended,
@@ -152,6 +168,36 @@ class SafetyEngineNotifier extends Notifier<SafetyEngineState> {
     } finally {
       _isEvaluating = false;
     }
+  }
+
+  /// Evaluates each real-time sensor batch immediately for abrupt shaking or
+  /// unusual movement spikes so Voice Assistant opens right away on Elderly.
+  Future<SafetyEvaluationOutput?> evaluateRealtimeBatch(
+    List<SensorReadingModel> batch, {
+    DateTime? now,
+  }) async {
+    if (!ref.mounted || batch.isEmpty) return null;
+    if (ref.read(selectedRoleProvider) != UserRole.elderly) return null;
+
+    final paused = ref.read(appSettingsProvider).monitoringPaused;
+    final userId = ref.read(currentUserProvider)?.id ?? 'elderly_001';
+    final sensorSnap = ref.read(sensorControllerProvider);
+    final service = ref.read(safetyMonitoringServiceProvider);
+
+    final output = await service.evaluateRealtimeSensorBatch(
+      userId: userId,
+      batch: batch,
+      sensorSnapshot: sensorSnap,
+      isMonitoringPaused: paused,
+      now: now,
+    );
+    if (!ref.mounted) return output;
+    if (output.newlyCreatedEvents.isNotEmpty ||
+        output.activeWelfarePrompt?.promptId !=
+            state.activeWelfarePrompt?.promptId) {
+      _refreshListsFromStorage(reliability: output.reliabilityStatus);
+    }
+    return output;
   }
 
   /// Opens a welfare check prompt for a real or manually triggered safety event.

@@ -22,6 +22,10 @@ class SafetyMonitoringConfig {
     this.welfareResponseTimeout = const Duration(seconds: 165),
     this.fallAccelDeltaThreshold = 7.0,
     this.fallGyroThreshold = 2.8,
+    this.abruptShakeAccelDeltaThreshold = 7.5,
+    this.abruptShakeGyroThreshold = 3.0,
+    this.abruptShakeMinSamples = 2,
+    this.promptCooldownAfterOkay = const Duration(minutes: 20),
     this.minSuddenSamplesForFallLike = 2,
     this.postEventStationaryScoreMax = 6.0,
     this.staleSensorThreshold = const Duration(minutes: 5),
@@ -31,6 +35,10 @@ class SafetyMonitoringConfig {
   final Duration welfareResponseTimeout;
   final double fallAccelDeltaThreshold;
   final double fallGyroThreshold;
+  final double abruptShakeAccelDeltaThreshold;
+  final double abruptShakeGyroThreshold;
+  final int abruptShakeMinSamples;
+  final Duration promptCooldownAfterOkay;
   final int minSuddenSamplesForFallLike;
   final double postEventStationaryScoreMax;
   final Duration staleSensorThreshold;
@@ -170,6 +178,7 @@ class SafetyMonitoringService {
     required RoutineEvaluationResult routineEvaluation,
     required SensorRuntimeSnapshot sensorSnapshot,
     List<SensorReadingModel> recentReadings = const [],
+    RoutineConfigModel? routineConfig,
     bool isMonitoringPaused = false,
     bool isDeviceOnline = true,
     bool isAppSuspended = false,
@@ -179,6 +188,9 @@ class SafetyMonitoringService {
   }) async {
     final nowUtc = (now ?? DateTime.now()).toUtc();
     final created = <SafetyEventModel>[];
+    final isSleepingHours =
+        routineConfig != null && !routineConfig.isWithinAwakeHours(nowUtc.toLocal());
+    final recentlyConfirmedOkay = _wasRecentlyConfirmedOkay(userId, nowUtc);
 
     // 1. Monitoring reliability checks (never treated as proof of an emergency)
     final reliability = _assessReliability(
@@ -240,8 +252,11 @@ class SafetyMonitoringService {
       created.add(expiredEvent);
     }
 
-    // Do not run movement-based safety detectors when monitoring is paused or sensors unavailable
-    if (!isMonitoringPaused) {
+    // Do not run movement-based or routine safety detectors when monitoring is
+    // paused, sensors are unavailable, or motion permission is revoked.
+    if (!isMonitoringPaused &&
+        !reliability.isSensorUnavailable &&
+        !reliability.isPermissionRevoked) {
       // 2. Possible fall-like pattern (sudden accel + rotation + subsequent inactivity)
       final fallLikeCandidate = _detectPossibleFallLikePattern(
         userId: userId,
@@ -261,45 +276,137 @@ class SafetyMonitoringService {
         }
       }
 
-      // 3. Routine deviation candidates -> Safety events (with deduplication)
-      for (final candidate in routineEvaluation.candidates) {
-        final (type, severity, source) = switch (candidate.deviationType) {
-          RoutineDeviationType.prolongedDaytimeInactivity => (
-            SafetyEventType.unusualInactivity,
-            SafetyEventSeverity.medium,
-            'routine_inactivity_detector',
-          ),
-          RoutineDeviationType.missedCheckInWindow => (
-            SafetyEventType.missedCheckIn,
-            SafetyEventSeverity.medium,
-            'check_in_schedule_monitor',
-          ),
-          RoutineDeviationType.unusualNighttimeActivity ||
-          RoutineDeviationType.suddenMovementCluster => (
-            SafetyEventType.routineDeviation,
-            SafetyEventSeverity.medium,
-            'routine_deviation_monitor',
-          ),
-        };
+      // 3. Routine deviation candidates -> Safety events (with deduplication).
+      // Guard: Never bother users with routine/check-in prompts while sleeping
+      // or shortly after they already confirmed they are okay (busy/bathing).
+      if (!isSleepingHours && !recentlyConfirmedOkay) {
+        for (final candidate in routineEvaluation.candidates) {
+          final (type, severity, source) = switch (candidate.deviationType) {
+            RoutineDeviationType.prolongedDaytimeInactivity => (
+              SafetyEventType.unusualInactivity,
+              SafetyEventSeverity.medium,
+              'routine_inactivity_detector',
+            ),
+            RoutineDeviationType.missedCheckInWindow => (
+              SafetyEventType.missedCheckIn,
+              SafetyEventSeverity.medium,
+              'check_in_schedule_monitor',
+            ),
+            RoutineDeviationType.unusualNighttimeActivity ||
+            RoutineDeviationType.suddenMovementCluster => (
+              SafetyEventType.routineDeviation,
+              SafetyEventSeverity.medium,
+              'routine_deviation_monitor',
+            ),
+          };
 
-        final saved = await _persistWithDeduplication(
-          SafetyEventModel.create(
-            userId: userId,
-            eventType: type,
-            severity: severity,
-            timestamp: nowUtc,
-            description: '${candidate.title}: ${candidate.description}',
-            detectionSource: source,
-            dataSource: candidate.dataSource,
-            deduplicationKey: '${userId}_${type.id}',
-          ),
-          nowUtc: nowUtc,
-        );
-        if (saved != null) {
-          created.add(saved);
-          _openWelfarePromptIfNoneActive(saved, nowUtc);
+          final saved = await _persistWithDeduplication(
+            SafetyEventModel.create(
+              userId: userId,
+              eventType: type,
+              severity: severity,
+              timestamp: nowUtc,
+              description: '${candidate.title}: ${candidate.description}',
+              detectionSource: source,
+              dataSource: candidate.dataSource,
+              deduplicationKey: '${userId}_${type.id}',
+            ),
+            nowUtc: nowUtc,
+          );
+          if (saved != null) {
+            created.add(saved);
+            _openWelfarePromptIfNoneActive(saved, nowUtc);
+          }
         }
       }
+    }
+
+    return SafetyEvaluationOutput(
+      newlyCreatedEvents: created,
+      activeWelfarePrompt: _activePrompt,
+      reliabilityStatus: reliability,
+    );
+  }
+
+  /// Real-time batch analyzer invoked right after a sensor flush (such as abrupt
+  /// shaking or rotational jolts). Immediately launches Elderly Voice Assistant
+  /// welfare mode without sending a passive popup notification to the elderly user.
+  Future<SafetyEvaluationOutput> evaluateRealtimeSensorBatch({
+    required String userId,
+    required List<SensorReadingModel> batch,
+    required SensorRuntimeSnapshot sensorSnapshot,
+    bool isMonitoringPaused = false,
+    DateTime? now,
+  }) async {
+    final nowUtc = (now ?? DateTime.now()).toUtc();
+    final reliability = _assessReliability(
+      sensorSnapshot: sensorSnapshot,
+      isMonitoringPaused: isMonitoringPaused,
+      isDeviceOnline: true,
+      isAppSuspended: false,
+      nowUtc: nowUtc,
+    );
+
+    if (isMonitoringPaused || batch.isEmpty) {
+      return SafetyEvaluationOutput(
+        newlyCreatedEvents: const [],
+        activeWelfarePrompt: _activePrompt,
+        reliabilityStatus: reliability,
+      );
+    }
+
+    final accel = batch
+        .where((r) => r.sensorType == SensorType.accelerometer)
+        .toList(growable: false);
+    final gyro = batch
+        .where((r) => r.sensorType == SensorType.gyroscope)
+        .toList(growable: false);
+
+    final abruptAccelCount = accel
+        .where(
+          (r) => (_mag(r.x, r.y, r.z) - 9.80665).abs() >=
+              config.abruptShakeAccelDeltaThreshold,
+        )
+        .length;
+    final abruptGyroCount = gyro
+        .where((r) => _mag(r.x, r.y, r.z) >= config.abruptShakeGyroThreshold)
+        .length;
+
+    final isAbruptShakeOrUnusual =
+        abruptAccelCount >= config.abruptShakeMinSamples ||
+        (abruptAccelCount >= 1 && abruptGyroCount >= 1) ||
+        abruptGyroCount >= 3;
+
+    if (!isAbruptShakeOrUnusual) {
+      return SafetyEvaluationOutput(
+        newlyCreatedEvents: const [],
+        activeWelfarePrompt: _activePrompt,
+        reliabilityStatus: reliability,
+      );
+    }
+
+    final source = batch.any((r) => !r.isSimulated)
+        ? DataSource.realSensor
+        : DataSource.simulated;
+
+    final candidate = SafetyEventModel.create(
+      userId: userId,
+      eventType: SafetyEventType.possibleFallLikeEvent,
+      severity: SafetyEventSeverity.high,
+      timestamp: nowUtc,
+      description:
+          'Abrupt phone shaking or unusual motion burst detected ($abruptAccelCount accel peaks, $abruptGyroCount rotation peaks). Voice assistant welfare check launched.',
+      detectionSource: 'realtime_shake_detector',
+      dataSource: source,
+      requiresCaregiverAttention: false,
+      deduplicationKey: '${userId}_ABRUPT_SHAKE_${nowUtc.millisecondsSinceEpoch ~/ 30000}',
+    );
+
+    final created = <SafetyEventModel>[];
+    final saved = await _persistWithDeduplication(candidate, nowUtc: nowUtc);
+    if (saved != null) {
+      created.add(saved);
+      _openWelfarePromptIfNoneActive(saved, nowUtc);
     }
 
     return SafetyEvaluationOutput(
@@ -824,6 +931,29 @@ class SafetyMonitoringService {
       triggerEventType: triggerEvent.eventType,
       now: nowUtc,
     );
+  }
+
+  bool _wasRecentlyConfirmedOkay(String userId, DateTime nowUtc) {
+    final active = _activePrompt;
+    if (active != null &&
+        active.userId == userId &&
+        active.outcome == WelfarePromptOutcome.respondedOkay &&
+        active.respondedAt != null &&
+        nowUtc.difference(active.respondedAt!) <
+            config.promptCooldownAfterOkay) {
+      return true;
+    }
+
+    final checkIns = _checkInRepo.getCheckIns(userId: userId, limit: 10);
+    for (final c in checkIns) {
+      if (c.status == 'okay') {
+        final age = nowUtc.difference(c.timestamp.toUtc());
+        if (age >= Duration.zero && age < config.promptCooldownAfterOkay) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   double _mag(double x, double y, double z) => math.sqrt(x * x + y * y + z * z);

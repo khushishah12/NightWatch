@@ -205,7 +205,11 @@ class _WinterShieldScreenState extends ConsumerState<WinterShieldScreen> {
                               children: [
                                 Expanded(
                                   child: _TempTile(
-                                    label: 'Outdoor (Mock Weather)',
+                                    label:
+                                        weather.dataOrigin ==
+                                            WeatherDataOrigin.liveApi
+                                        ? 'Outdoor (Live GPS)'
+                                        : 'Outdoor (Mock Weather)',
                                     value:
                                         '${weather.outdoorTempCelsius.toStringAsFixed(1)}°C',
                                     subtitle: weather.conditionLabel,
@@ -410,6 +414,32 @@ class _WinterShieldScreenState extends ConsumerState<WinterShieldScreen> {
                                 color: AppColors.onSurfaceVariant,
                               ),
                             ),
+                            const SizedBox(height: AppSpacing.sm),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: winter.isFetchingLiveWeather
+                                    ? null
+                                    : () => notifier
+                                        .fetchLiveWeatherWithLocation(),
+                                icon: const Icon(AppIcons.location, size: 18),
+                                label: Text(
+                                  winter.isFetchingLiveWeather
+                                      ? 'Updating Live Weather...'
+                                      : 'Update Live Weather via Location',
+                                ),
+                              ),
+                            ),
+                            if (winter.liveWeatherMessage != null) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                winter.liveWeatherMessage!,
+                                style: AppTypography.bodySm.copyWith(
+                                  color: AppColors.winterNavy,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: AppSpacing.sm),
                             Text(
                               'Test Weather Scenario (Mock Placeholder):',
