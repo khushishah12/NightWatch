@@ -170,6 +170,7 @@ class SyncSummary {
     required this.syncingCount,
     required this.syncedCount,
     required this.failedCount,
+    this.deadLetterCount = 0,
     required this.totalBatches,
   });
 
@@ -177,6 +178,7 @@ class SyncSummary {
   final int syncingCount;
   final int syncedCount;
   final int failedCount;
+  final int deadLetterCount;
   final int totalBatches;
 }
 
@@ -244,6 +246,7 @@ class LocalDataSyncRepository implements DataSyncRepository {
 
   static const String _entryPrefix = 'entry:';
   static const String _batchPrefix = 'batch:';
+  static const int maxRetryAttempts = 3;
 
   @override
   Future<void> enqueueRecords({
@@ -253,16 +256,33 @@ class LocalDataSyncRepository implements DataSyncRepository {
     if (recordIds.isEmpty) return;
     final now = DateTime.now().toUtc();
     final writes = <String, Map<String, dynamic>>{};
-    for (final id in recordIds) {
+    for (final id in recordIds.toSet()) {
+      final entryKey = '$_entryPrefix${recordType.id}:$id';
+      final existingRaw = _bucket.get(entryKey);
+      if (existingRaw != null) {
+        try {
+          final existing = SyncQueueEntry.fromJson(
+            ModelValidation.coerceMap(existingRaw),
+          );
+          // Prevent duplicate enqueueing for unique IDs already synced or in-flight.
+          if (existing.status == SyncStatus.synced ||
+              existing.status == SyncStatus.pending ||
+              existing.status == SyncStatus.syncing) {
+            continue;
+          }
+        } catch (_) {}
+      }
       final entry = SyncQueueEntry(
         recordId: id,
         recordType: recordType,
         status: SyncStatus.pending,
         updatedAt: now,
       );
-      writes['$_entryPrefix${recordType.id}:$id'] = entry.toJson();
+      writes[entryKey] = entry.toJson();
     }
-    await _bucket.putAll(writes);
+    if (writes.isNotEmpty) {
+      await _bucket.putAll(writes);
+    }
   }
 
   @override
@@ -409,10 +429,13 @@ class LocalDataSyncRepository implements DataSyncRepository {
     final targetIds = (batch?.recordIds ?? const []).toSet();
 
     if (batch != null) {
+      final nextRetry = batch.retryCount + 1;
       writes['$_batchPrefix$batchId'] = batch
           .copyWith(
-            status: SyncStatus.failed,
-            retryCount: batch.retryCount + 1,
+            status: nextRetry >= maxRetryAttempts
+                ? SyncStatus.deadLetter
+                : SyncStatus.failed,
+            retryCount: nextRetry,
             lastError: errorMessage,
             updatedAt: now,
           )
@@ -421,10 +444,13 @@ class LocalDataSyncRepository implements DataSyncRepository {
 
     for (final entry in _readEntries()) {
       if (entry.payloadBatchId == batchId || targetIds.contains(entry.recordId)) {
+        final nextRetry = entry.retryCount + 1;
         writes['$_entryPrefix${entry.recordType.id}:${entry.recordId}'] = entry
             .copyWith(
-              status: SyncStatus.failed,
-              retryCount: entry.retryCount + 1,
+              status: nextRetry >= maxRetryAttempts
+                  ? SyncStatus.deadLetter
+                  : SyncStatus.failed,
+              retryCount: nextRetry,
               lastError: errorMessage,
               updatedAt: now,
             )
@@ -474,6 +500,46 @@ class LocalDataSyncRepository implements DataSyncRepository {
     return retriedBatches;
   }
 
+  /// Replays dead-letter entries back into [SyncStatus.pending] for manual/recovery retry.
+  Future<int> requeueDeadLetterRecords() async {
+    final now = DateTime.now().toUtc();
+    final writes = <String, Map<String, dynamic>>{};
+    var count = 0;
+
+    for (final batch in getAllBatches()) {
+      if (batch.status == SyncStatus.deadLetter) {
+        writes['$_batchPrefix${batch.batchId}'] = batch
+            .copyWith(
+              status: SyncStatus.pending,
+              retryCount: 0,
+              clearError: true,
+              updatedAt: now,
+            )
+            .toJson();
+      }
+    }
+
+    for (final entry in _readEntries()) {
+      if (entry.status == SyncStatus.deadLetter) {
+        count++;
+        writes['$_entryPrefix${entry.recordType.id}:${entry.recordId}'] = entry
+            .copyWith(
+              status: SyncStatus.pending,
+              retryCount: 0,
+              clearError: true,
+              clearBatchId: true,
+              updatedAt: now,
+            )
+            .toJson();
+      }
+    }
+
+    if (writes.isNotEmpty) {
+      await _bucket.putAll(writes);
+    }
+    return count;
+  }
+
   @override
   List<SyncBatchRecord> getAllBatches() {
     final batches = <SyncBatchRecord>[];
@@ -495,6 +561,8 @@ class LocalDataSyncRepository implements DataSyncRepository {
       syncingCount: entries.where((e) => e.status == SyncStatus.syncing).length,
       syncedCount: entries.where((e) => e.status == SyncStatus.synced).length,
       failedCount: entries.where((e) => e.status == SyncStatus.failed).length,
+      deadLetterCount:
+          entries.where((e) => e.status == SyncStatus.deadLetter).length,
       totalBatches: getAllBatches().length,
     );
   }

@@ -147,7 +147,8 @@ enum SyncStatus {
   pending('pending'),
   syncing('syncing'),
   synced('synced'),
-  failed('failed');
+  failed('failed'),
+  deadLetter('dead_letter');
 
   const SyncStatus(this.id);
   final String id;

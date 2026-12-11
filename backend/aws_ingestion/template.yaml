@@ -1,0 +1,89 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  NightWatch Reliable Safety Telemetry Ingestion Pipeline:
+  API Gateway -> Idempotent Ingestion Lambda (DynamoDB event_id lock) ->
+  Amazon SQS Queue (+ Dead-Letter Queue) -> S3 Writer Lambda -> Amazon S3.
+
+Resources:
+  NightWatchIdempotencyTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: nightwatch-event-idempotency
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: event_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: event_id
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: ttl_epoch
+        Enabled: true
+
+  NightWatchIngestionDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: nightwatch-ingestion-dlq
+      MessageRetentionPeriod: 1209600 # 14 days
+
+  NightWatchIngestionQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: nightwatch-ingestion-queue
+      VisibilityTimeout: 60
+      MessageRetentionPeriod: 345600
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt NightWatchIngestionDLQ.Arn
+        maxReceiveCount: 3
+
+  NightWatchDataLakeBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+  IngestSafetyEventFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      Handler: ingest_handler.lambda_handler
+      Timeout: 10
+      Environment:
+        Variables:
+          IDEMPOTENCY_TABLE: !Ref NightWatchIdempotencyTable
+          INGESTION_QUEUE_URL: !Ref NightWatchIngestionQueue
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref NightWatchIdempotencyTable
+        - SQSSendMessagePolicy:
+            QueueName: !GetAtt NightWatchIngestionQueue.QueueName
+      Events:
+        IngestApi:
+          Type: HttpApi
+          Properties:
+            Path: /v1/telemetry/ingest
+            Method: POST
+
+  S3WriterFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      Handler: s3_writer_handler.lambda_handler
+      Timeout: 30
+      Environment:
+        Variables:
+          DATA_BUCKET: !Ref NightWatchDataLakeBucket
+      Policies:
+        - S3WritePolicy:
+            BucketName: !Ref NightWatchDataLakeBucket
+      Events:
+        SqsBatchTrigger:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt NightWatchIngestionQueue.Arn
+            BatchSize: 10
+            FunctionResponseTypes:
+              - ReportBatchItemFailures

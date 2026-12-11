@@ -119,7 +119,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 NwTextField(
                                   label: 'Phone number',
                                   controller: _phoneController,
-                                  hintText: '(555) 234-5678',
+                                  hintText: '+91 98765 43210',
                                   keyboardType: TextInputType.phone,
                                   textInputAction: TextInputAction.next,
                                   autofillHints: const [

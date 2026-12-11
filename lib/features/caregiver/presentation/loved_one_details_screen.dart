@@ -29,6 +29,43 @@ class _LovedOneDetailsScreenState extends ConsumerState<LovedOneDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final view = ref.watch(selectedConnectedElderlyProvider);
+    if (view == null) {
+      return Scaffold(
+        backgroundColor: AppColors.surface,
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: AppSpacing.pagePadding,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'No loved one connected yet',
+                    style: AppTypography.headlineMd.copyWith(
+                      color: AppColors.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Ask your loved one for their NightWatch code or send a request in Add Loved One.',
+                    textAlign: TextAlign.center,
+                    style: AppTypography.bodyMd.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  FilledButton(
+                    onPressed: () =>
+                        context.push(RoutePaths.caregiverAddLovedOne),
+                    child: const Text('Add Loved One'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final person = view.summary;
     final conn = view.connection;
     final firstName = person.name.split(' ').first;

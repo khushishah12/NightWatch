@@ -10,11 +10,11 @@ abstract final class Validators {
   static String? phoneNumber(String? value) {
     final trimmed = value?.trim() ?? '';
     if (trimmed.isEmpty) {
-      return 'Please enter your phone number.';
+      return 'Please enter your Indian mobile number.';
     }
     final digitsOnly = trimmed.replaceAll(RegExp(r'\D'), '');
-    if (digitsOnly.length < 7) {
-      return 'Please enter a valid phone number.';
+    if (digitsOnly.length < 7 || digitsOnly.length > 13) {
+      return 'Enter a valid 10-digit mobile number (e.g. +91 98765 43210).';
     }
     return null;
   }

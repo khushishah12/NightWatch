@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nightwatch/core/constants/route_constants.dart';
@@ -22,7 +23,7 @@ class NwNavItem {
 }
 
 /// Role-aware bottom navigation shell matching the Stitch Elderly and Family nav bars.
-class NwBottomNavShell extends StatelessWidget {
+class NwBottomNavShell extends ConsumerWidget {
   const NwBottomNavShell({
     super.key,
     required this.role,
@@ -89,7 +90,7 @@ class NwBottomNavShell extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final items = role == UserRole.elderly ? _elderlyItems : _familyItems;
     final isElderly = role == UserRole.elderly;
 

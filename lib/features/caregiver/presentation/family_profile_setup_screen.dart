@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nightwatch/core/constants/route_constants.dart';
 import 'package:nightwatch/core/theme/app_colors.dart';
+import 'package:nightwatch/core/theme/app_icons.dart';
 import 'package:nightwatch/core/theme/app_spacing.dart';
 import 'package:nightwatch/core/theme/app_typography.dart';
 import 'package:nightwatch/core/utils/validators.dart';
@@ -10,6 +11,9 @@ import 'package:nightwatch/features/shared/widgets/nw_button.dart';
 import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_text_field.dart';
 import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
+import 'package:nightwatch/models/reminder_model.dart';
+import 'package:nightwatch/providers/caregiver_provider.dart';
+import 'package:nightwatch/providers/reminder_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
 
 /// Family profile setup screen matching Stitch `family_profile_setup/code.html`.
@@ -28,10 +32,13 @@ class _FamilyProfileSetupScreenState
   late final TextEditingController _phoneController;
   late final TextEditingController _emailController;
   final _codeController = TextEditingController();
+  final _reminderTitleController = TextEditingController();
+  final _reminderNotesController = TextEditingController();
+  ReminderCategory _reminderCategory = ReminderCategory.medicine;
+  TimeOfDay _reminderTime = const TimeOfDay(hour: 9, minute: 0);
 
   late String _relationship;
   late String _alertMethod;
-  bool _invitationAccepted = false;
 
   static const List<String> _relationships = [
     'Daughter',
@@ -66,7 +73,30 @@ class _FamilyProfileSetupScreenState
     _phoneController.dispose();
     _emailController.dispose();
     _codeController.dispose();
+    _reminderTitleController.dispose();
+    _reminderNotesController.dispose();
     super.dispose();
+  }
+
+  Future<void> _addReminderForLovedOne() async {
+    final title = _reminderTitleController.text.trim();
+    if (title.isEmpty) return;
+    await ref.read(reminderProvider.notifier).addReminder(
+          title: title,
+          category: _reminderCategory,
+          notes: _reminderNotesController.text.trim(),
+          hour: _reminderTime.hour,
+          minute: _reminderTime.minute,
+          createdByContactName: _nameController.text.trim().isNotEmpty
+              ? _nameController.text.trim()
+              : 'Primary Contact',
+        );
+    if (!mounted) return;
+    _reminderTitleController.clear();
+    _reminderNotesController.clear();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Reminder "$title" saved for your loved one.')),
+    );
   }
 
   void _saveAndContinue() {
@@ -317,69 +347,126 @@ class _FamilyProfileSetupScreenState
                                   ],
                                 ),
                                 const SizedBox(height: AppSpacing.md),
-                                Container(
-                                  padding: const EdgeInsets.all(AppSpacing.md),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primaryContainer.withValues(
-                                      alpha: 0.5,
-                                    ),
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadii.lg,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              'Invitation from Arthur Miller',
-                                              style: AppTypography.labelMd
-                                                  .copyWith(
-                                                    color: AppColors
-                                                        .onPrimaryContainer,
-                                                  ),
+                                Builder(
+                                  builder: (context) {
+                                    final connState =
+                                        ref.watch(localConnectionProvider);
+                                    if (connState.outgoingRequests.isEmpty) {
+                                      return Text(
+                                        'No connected loved ones or pending requests yet. Enter a local code above or use Add Loved One.',
+                                        style: AppTypography.bodySm.copyWith(
+                                          color: AppColors.onSurfaceVariant,
+                                        ),
+                                      );
+                                    }
+                                    return Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        for (final req in connState
+                                            .outgoingRequests
+                                            .take(2))
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              bottom: AppSpacing.xs,
                                             ),
-                                            Text(
-                                              'Father • Sent 10 mins ago',
+                                            child: Text(
+                                              '• ${req.elderlyName} — ${req.status.label}',
                                               style: AppTypography.bodySm
                                                   .copyWith(
-                                                    color: AppColors
-                                                        .onSurfaceVariant,
+                                                    color: AppColors.onSurface,
                                                   ),
                                             ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(width: AppSpacing.sm),
-                                      FilledButton(
-                                        onPressed: () {
-                                          setState(
-                                            () => _invitationAccepted = true,
-                                          );
-                                        },
-                                        style: FilledButton.styleFrom(
-                                          minimumSize: const Size(0, 40),
-                                          backgroundColor: _invitationAccepted
-                                              ? AppColors.successAction
-                                              : AppColors.primary,
-                                          foregroundColor: AppColors.onPrimary,
-                                          shape: const RoundedRectangleBorder(
-                                            borderRadius:
-                                                AppRadii.buttonBorderRadius,
                                           ),
-                                          textStyle: AppTypography.labelSm,
+                                      ],
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+
+                          // Primary Contact Medicine / Other Reminders Setup
+                          NwCard(
+                            borderRadius: AppRadii.xl,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Add Medicine or Daily Reminders',
+                                  style: AppTypography.titleMd.copyWith(
+                                    color: AppColors.onSurface,
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  'Schedule medicines or wellness reminders to be spoken aloud to your loved one at the chosen time.',
+                                  style: AppTypography.bodySm.copyWith(
+                                    color: AppColors.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                DropdownButtonFormField<ReminderCategory>(
+                                  initialValue: _reminderCategory,
+                                  isExpanded: true,
+                                  items: ReminderCategory.values
+                                      .map(
+                                        (cat) => DropdownMenuItem(
+                                          value: cat,
+                                          child: Text(cat.label),
                                         ),
-                                        child: Text(
-                                          _invitationAccepted
-                                              ? 'Accepted'
-                                              : 'Accept',
+                                      )
+                                      .toList(),
+                                  onChanged: (v) {
+                                    if (v != null) {
+                                      setState(() => _reminderCategory = v);
+                                    }
+                                  },
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                NwTextField(
+                                  label: 'Medicine or reminder name',
+                                  controller: _reminderTitleController,
+                                  hintText: 'Evening Diabetes Medicine',
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                NwTextField(
+                                  label: 'Instructions (optional)',
+                                  controller: _reminderNotesController,
+                                  hintText: 'Take 1 tablet after dinner',
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        onPressed: () async {
+                                          final picked = await showTimePicker(
+                                            context: context,
+                                            initialTime: _reminderTime,
+                                          );
+                                          if (picked != null && mounted) {
+                                            setState(
+                                              () => _reminderTime = picked,
+                                            );
+                                          }
+                                        },
+                                        icon: const Icon(
+                                          AppIcons.schedule,
+                                          size: 18,
+                                        ),
+                                        label: Text(
+                                          'Time: ${_reminderTime.format(context)}',
                                         ),
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                    const SizedBox(width: AppSpacing.sm),
+                                    FilledButton.tonal(
+                                      onPressed: _addReminderForLovedOne,
+                                      child: const Text('Add Reminder'),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nightwatch/core/constants/app_constants.dart';
 import 'package:nightwatch/core/constants/route_constants.dart';
 import 'package:nightwatch/core/theme/app_colors.dart';
 import 'package:nightwatch/core/theme/app_icons.dart';
@@ -11,8 +12,11 @@ import 'package:nightwatch/features/shared/widgets/nw_button.dart';
 import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_text_field.dart';
 import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
+import 'package:nightwatch/models/reminder_model.dart';
 import 'package:nightwatch/models/routine_models.dart';
 import 'package:nightwatch/providers/activity_provider.dart';
+import 'package:nightwatch/providers/caregiver_provider.dart';
+import 'package:nightwatch/providers/reminder_provider.dart';
 import 'package:nightwatch/providers/settings_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
 
@@ -31,14 +35,19 @@ class _ElderlyProfileSetupScreenState
   late final TextEditingController _nameController;
   late final TextEditingController _ageController;
   late final TextEditingController _contactNameController;
+  late final TextEditingController _contactRelController;
   late final TextEditingController _contactPhoneController;
+  final _reminderTitleController = TextEditingController();
+  final _reminderNotesController = TextEditingController();
+  ReminderCategory _reminderCategory = ReminderCategory.medicine;
+  TimeOfDay _reminderTime = const TimeOfDay(hour: 9, minute: 0);
   late String _selectedLanguage;
   late String _selectedActivity;
   late TimeOfDay _wakeTime;
   late TimeOfDay _sleepTime;
   late TimeOfDay _checkInTime;
 
-  static const List<String> _languages = ['English', 'Spanish', 'French'];
+  static const List<String> _languages = AppConstants.supportedLanguages;
   static const List<String> _activityOptions = [
     'Light indoor movement & short walks',
     'Mostly at home / quiet routine',
@@ -57,12 +66,13 @@ class _ElderlyProfileSetupScreenState
     _nameController = TextEditingController(text: uiState.profileName);
     _ageController = TextEditingController(text: uiState.ageOrYear);
     _contactNameController = TextEditingController(
-      text: primaryContact != null
-          ? '${primaryContact.name} (${primaryContact.relationship})'
-          : 'Sarah Miller (Daughter)',
+      text: primaryContact?.name ?? '',
+    );
+    _contactRelController = TextEditingController(
+      text: primaryContact?.relationship ?? 'Daughter',
     );
     _contactPhoneController = TextEditingController(
-      text: primaryContact?.phoneNumber ?? '(555) 842-1930',
+      text: primaryContact?.phoneNumber ?? '',
     );
     _selectedLanguage = _languages.contains(settings.preferredLanguage)
         ? settings.preferredLanguage
@@ -87,8 +97,75 @@ class _ElderlyProfileSetupScreenState
     _nameController.dispose();
     _ageController.dispose();
     _contactNameController.dispose();
+    _contactRelController.dispose();
     _contactPhoneController.dispose();
+    _reminderTitleController.dispose();
+    _reminderNotesController.dispose();
     super.dispose();
+  }
+
+  Future<void> _addFamilyContactFromSetup() async {
+    final name = _contactNameController.text.trim();
+    final rel = _contactRelController.text.trim().isEmpty
+        ? 'Family Member'
+        : _contactRelController.text.trim();
+    final phone = _contactPhoneController.text.trim();
+    if (name.isEmpty || phone.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter family contact name and +91 mobile number.'),
+        ),
+      );
+      return;
+    }
+    final isFirst = ref.read(elderlyUiProvider).emergencyContacts.isEmpty;
+    ref.read(elderlyUiProvider.notifier).addEmergencyContact(
+      name: name,
+      relationship: rel,
+      phoneNumber: phone,
+    );
+    await ref
+        .read(localConnectionProvider.notifier)
+        .addApprovedFamilyMemberFromOnboarding(
+          caregiverName: name,
+          relationship: rel,
+          phoneNumber: phone,
+          isPrimary: isFirst,
+        );
+    if (!mounted) return;
+    _contactNameController.clear();
+    _contactPhoneController.clear();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$name added to family connections & SOS contacts.')),
+    );
+  }
+
+  Future<void> _addMedicineReminder() async {
+    final title = _reminderTitleController.text.trim();
+    if (title.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a medicine or reminder title.')),
+      );
+      return;
+    }
+    final contacts = ref.read(elderlyUiProvider).emergencyContacts;
+    final creator = _contactNameController.text.trim().isNotEmpty
+        ? _contactNameController.text.trim()
+        : (contacts.isNotEmpty ? contacts.first.name : 'Primary Family Contact');
+    await ref.read(reminderProvider.notifier).addReminder(
+      title: title,
+      category: _reminderCategory,
+      notes: _reminderNotesController.text.trim(),
+      hour: _reminderTime.hour,
+      minute: _reminderTime.minute,
+      createdByContactName: creator,
+    );
+    if (!mounted) return;
+    _reminderTitleController.clear();
+    _reminderNotesController.clear();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Reminder "$title" scheduled.')),
+    );
   }
 
   Future<void> _pickTime({
@@ -140,6 +217,32 @@ class _ElderlyProfileSetupScreenState
     await ref
         .read(appSettingsProvider.notifier)
         .setPreferredLanguage(_selectedLanguage);
+    final contactName = _contactNameController.text.trim();
+    final contactPhone = _contactPhoneController.text.trim();
+    if (contactName.isNotEmpty &&
+        contactPhone.isNotEmpty &&
+        !ref
+            .read(elderlyUiProvider)
+            .emergencyContacts
+            .any((c) => c.phoneNumber == contactPhone)) {
+      final rel = _contactRelController.text.trim().isEmpty
+          ? 'Family Member'
+          : _contactRelController.text.trim();
+      final isFirst = ref.read(elderlyUiProvider).emergencyContacts.isEmpty;
+      ref.read(elderlyUiProvider.notifier).addEmergencyContact(
+        name: contactName,
+        relationship: rel,
+        phoneNumber: contactPhone,
+      );
+      await ref
+          .read(localConnectionProvider.notifier)
+          .addApprovedFamilyMemberFromOnboarding(
+            caregiverName: contactName,
+            relationship: rel,
+            phoneNumber: contactPhone,
+            isPrimary: isFirst,
+          );
+    }
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
@@ -381,28 +484,189 @@ class _ElderlyProfileSetupScreenState
                           ),
                           const SizedBox(height: AppSpacing.lg),
 
-                          // Emergency Contact
+                          // Primary Family Contact & Family Members (Onboarding)
                           NwCard(
                             borderRadius: AppRadii.xl,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Emergency Contact',
+                                  'Add Family Members & Primary Contact',
                                   style: AppTypography.titleMd.copyWith(
                                     color: AppColors.onSurface,
                                   ),
                                 ),
-                                const SizedBox(height: AppSpacing.md),
-                                NwTextField(
-                                  label: 'Contact name',
-                                  controller: _contactNameController,
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  'Add trusted Indian mobile contacts (+91) who will receive SOS/welfare alerts.',
+                                  style: AppTypography.bodySm.copyWith(
+                                    color: AppColors.onSurfaceVariant,
+                                  ),
                                 ),
                                 const SizedBox(height: AppSpacing.md),
                                 NwTextField(
-                                  label: 'Contact phone number',
-                                  controller: _contactPhoneController,
-                                  keyboardType: TextInputType.phone,
+                                  label: 'Family member name',
+                                  controller: _contactNameController,
+                                  hintText: 'Priya Kulkarni',
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: NwTextField(
+                                        label: 'Relationship',
+                                        controller: _contactRelController,
+                                        hintText: 'Daughter / Son',
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppSpacing.sm),
+                                    Expanded(
+                                      child: NwTextField(
+                                        label: 'Mobile (+91)',
+                                        controller: _contactPhoneController,
+                                        hintText: '+91 98765 43210',
+                                        keyboardType: TextInputType.phone,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                OutlinedButton.icon(
+                                  onPressed: _addFamilyContactFromSetup,
+                                  icon: const Icon(AppIcons.personAdd, size: 18),
+                                  label: const Text('Add Family Member'),
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                Builder(
+                                  builder: (context) {
+                                    final added = ref
+                                        .watch(elderlyUiProvider)
+                                        .emergencyContacts;
+                                    if (added.isEmpty) {
+                                      return Text(
+                                        'No family contacts added yet.',
+                                        style: AppTypography.bodySm.copyWith(
+                                          color: AppColors.onSurfaceVariant,
+                                        ),
+                                      );
+                                    }
+                                    return Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        for (final c in added)
+                                          Text(
+                                            '• ${c.name} (${c.relationship}) — ${c.phoneNumber}',
+                                            style: AppTypography.bodySm.copyWith(
+                                              color: AppColors.successAction,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                      ],
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+
+                          // Primary Contact Medicine & Daily Reminders
+                          NwCard(
+                            borderRadius: AppRadii.xl,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Primary Contact: Medicine & Daily Reminders',
+                                  style: AppTypography.titleMd.copyWith(
+                                    color: AppColors.onSurface,
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  'Ask the primary contact to enter medicine timings or daily reminders to announce aloud at the scheduled time.',
+                                  style: AppTypography.bodySm.copyWith(
+                                    color: AppColors.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                DropdownButtonFormField<ReminderCategory>(
+                                  initialValue: _reminderCategory,
+                                  isExpanded: true,
+                                  items: ReminderCategory.values
+                                      .map(
+                                        (cat) => DropdownMenuItem(
+                                          value: cat,
+                                          child: Text(cat.label),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: (val) {
+                                    if (val != null) {
+                                      setState(() => _reminderCategory = val);
+                                    }
+                                  },
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                NwTextField(
+                                  label: 'Medicine or reminder title',
+                                  controller: _reminderTitleController,
+                                  hintText: 'Morning BP Tablet',
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                NwTextField(
+                                  label: 'Dosage / note (optional)',
+                                  controller: _reminderNotesController,
+                                  hintText: '1 tablet with warm water after breakfast',
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                _TimeTile(
+                                  label: 'Reminder time',
+                                  value: _reminderTime.format(context),
+                                  onTap: () async {
+                                    final picked = await showTimePicker(
+                                      context: context,
+                                      initialTime: _reminderTime,
+                                    );
+                                    if (picked != null && mounted) {
+                                      setState(() => _reminderTime = picked);
+                                    }
+                                  },
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                OutlinedButton.icon(
+                                  onPressed: _addMedicineReminder,
+                                  icon: const Icon(AppIcons.add, size: 18),
+                                  label: const Text('Add Reminder'),
+                                ),
+                                Builder(
+                                  builder: (context) {
+                                    final reminders =
+                                        ref.watch(reminderProvider).reminders;
+                                    if (reminders.isEmpty) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    return Padding(
+                                      padding: const EdgeInsets.only(
+                                        top: AppSpacing.xs,
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          for (final rem in reminders)
+                                            Text(
+                                              '• ${rem.formattedTime} — ${rem.title} (${rem.category.label})',
+                                              style: AppTypography.bodySm
+                                                  .copyWith(
+                                                    color: AppColors.primary,
+                                                  ),
+                                            ),
+                                        ],
+                                      ),
+                                    );
+                                  },
                                 ),
                               ],
                             ),

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nightwatch/core/constants/app_constants.dart';
 import 'package:nightwatch/core/constants/route_constants.dart';
 import 'package:nightwatch/core/theme/app_colors.dart';
 import 'package:nightwatch/core/theme/app_icons.dart';
@@ -19,7 +20,7 @@ class ElderlySettingsScreen extends ConsumerWidget {
   const ElderlySettingsScreen({super.key});
 
   Future<void> _pickLanguage(BuildContext context, WidgetRef ref) async {
-    final languages = ['English', 'Spanish', 'French'];
+    final languages = AppConstants.supportedLanguages;
     final chosen = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: AppColors.surfaceCard,

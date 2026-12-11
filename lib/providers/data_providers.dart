@@ -5,9 +5,11 @@ import 'package:nightwatch/repositories/check_in_repository.dart';
 import 'package:nightwatch/repositories/connection_repository.dart';
 import 'package:nightwatch/repositories/data_sync_repository.dart';
 import 'package:nightwatch/repositories/notification_repository.dart';
+import 'package:nightwatch/repositories/reminder_repository.dart';
 import 'package:nightwatch/repositories/safety_event_repository.dart';
 import 'package:nightwatch/repositories/sensor_reading_repository.dart';
 import 'package:nightwatch/repositories/user_profile_repository.dart';
+import 'package:nightwatch/services/durable_ingestion_queue_service.dart';
 import 'package:nightwatch/services/json_export_service.dart';
 import 'package:nightwatch/services/notification_payload_parser.dart';
 import 'package:nightwatch/services/notification_service.dart';
@@ -71,6 +73,10 @@ final checkInRepositoryProvider = Provider<CheckInRepository>((ref) {
   return CheckInRepository(database: ref.watch(localDatabaseServiceProvider));
 });
 
+final reminderRepositoryProvider = Provider<ReminderRepository>((ref) {
+  return ReminderRepository(database: ref.watch(localDatabaseServiceProvider));
+});
+
 final dataSyncRepositoryProvider = Provider<DataSyncRepository>((ref) {
   return LocalDataSyncRepository(
     database: ref.watch(localDatabaseServiceProvider),
@@ -84,3 +90,24 @@ final dataSyncRepositoryProvider = Provider<DataSyncRepository>((ref) {
 final jsonExportServiceProvider = Provider<JsonExportService>((ref) {
   return JsonExportService();
 });
+
+final networkConnectivityProbeProvider = Provider<NetworkConnectivityProbe>((
+  ref,
+) {
+  return AndroidNetworkConnectivityProbe();
+});
+
+final localSqsPipelineSimulatorProvider = Provider<LocalIdempotentSqsPipeline>((
+  ref,
+) {
+  return LocalIdempotentSqsPipeline();
+});
+
+final durableIngestionQueueServiceProvider =
+    Provider<DurableIngestionQueueService>((ref) {
+      return DurableIngestionQueueService(
+        syncRepository: ref.watch(dataSyncRepositoryProvider),
+        transportClient: ref.watch(localSqsPipelineSimulatorProvider),
+        connectivityProbe: ref.watch(networkConnectivityProbeProvider),
+      );
+    });

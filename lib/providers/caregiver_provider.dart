@@ -44,9 +44,26 @@ class LocalConnectionNotifier extends Notifier<LocalConnectionState> {
 
   @override
   LocalConnectionState build() {
+    final isFresh = ref.watch(isFreshAccountProvider);
     Future.microtask(() async {
       if (!ref.mounted) return;
-      await ref.read(connectionRepositoryProvider).seedDemoDefaultsIfNeeded();
+      if (isFresh) {
+        final repo = ref.read(connectionRepositoryProvider);
+        final elderlyId = _elderlyId;
+        if (repo.getActiveConnectionCode(elderlyUserId: elderlyId) == null) {
+          final user = ref.read(currentUserProvider);
+          final name = user != null && user.fullName.trim().isNotEmpty
+              ? user.fullName
+              : 'Member';
+          await repo.generateConnectionCode(
+            elderlyUserId: elderlyId,
+            elderlyName: name,
+            elderlyPhone: user?.phoneNumber ?? '',
+          );
+        }
+      } else {
+        await ref.read(connectionRepositoryProvider).seedDemoDefaultsIfNeeded();
+      }
       if (ref.mounted) _reload();
     });
     return _computeState();
@@ -193,6 +210,43 @@ class LocalConnectionNotifier extends Notifier<LocalConnectionState> {
     if (ref.mounted) _reload();
   }
 
+  /// Directly registers an approved family contact during onboarding setup
+  /// (instead of injecting any demo IDs).
+  Future<FamilyConnectionModel> addApprovedFamilyMemberFromOnboarding({
+    required String caregiverName,
+    required String relationship,
+    required String phoneNumber,
+    bool isPrimary = false,
+  }) async {
+    final user = ref.read(currentUserProvider);
+    final elderlyState = ref.read(elderlyUiProvider);
+    final elderlyName =
+        user != null && user.fullName.trim().isNotEmpty
+            ? user.fullName.trim()
+            : elderlyState.profileName;
+    final repo = ref.read(connectionRepositoryProvider);
+    final codeRecord =
+        repo.getActiveConnectionCode(elderlyUserId: _elderlyId) ??
+        await repo.generateConnectionCode(
+          elderlyUserId: _elderlyId,
+          elderlyName: elderlyName,
+          elderlyPhone: user?.phoneNumber ?? '',
+        );
+
+    final created = await repo.requestAccessByCode(
+      code: codeRecord.code,
+      caregiverUserId:
+          'cg_${caregiverName.trim().toLowerCase().replaceAll(RegExp(r'\W+'), '_')}_${DateTime.now().millisecondsSinceEpoch}',
+      caregiverName: caregiverName.trim(),
+      caregiverRelationship: relationship.trim(),
+    );
+    final approved =
+        await repo.approveRequest(created.connectionId, isPrimary: isPrimary) ??
+        created;
+    if (ref.mounted) _reload();
+    return approved;
+  }
+
   void refresh() => _reload();
 }
 
@@ -241,12 +295,17 @@ final connectedElderlyViewsProvider =
       final settings = ref.watch(appSettingsProvider);
       final allAlerts = ref.watch(allSafetyAlertsProvider);
       final currentUserId = ref.watch(currentUserProvider)?.id;
+      final isFreshAccount = ref.watch(isFreshAccountProvider);
 
       final summaryRepo = ref.watch(activitySummaryRepositoryProvider);
       final checkInRepo = ref.watch(checkInRepositoryProvider);
       final eventRepo = ref.watch(safetyEventRepositoryProvider);
 
-      // Build approved list falling back to seeded defaults if async seed hasn't run yet
+      if (connState.approvedElderly.isEmpty && isFreshAccount) {
+        return const [];
+      }
+
+      // Build approved list falling back to seeded defaults only when not a fresh account
       final connections = connState.approvedElderly.isNotEmpty
           ? connState.approvedElderly
           : [
@@ -449,10 +508,11 @@ final connectedElderlyViewsProvider =
     });
 
 /// Selected elderly view helper for [LovedOneDetailsScreen].
-final selectedConnectedElderlyProvider = Provider<ConnectedElderlyProfileView>((
+final selectedConnectedElderlyProvider = Provider<ConnectedElderlyProfileView?>((
   ref,
 ) {
   final views = ref.watch(connectedElderlyViewsProvider);
+  if (views.isEmpty) return null;
   final selectedId = ref.watch(caregiverUiProvider).selectedLovedOneId;
   return views.firstWhere(
     (v) =>

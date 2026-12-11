@@ -46,6 +46,10 @@ class AuthRepository {
     return _storage.getBool(AppConstants.keyRememberMe, defaultValue: true);
   }
 
+  bool isFreshAccount() {
+    return _storage.getBool(AppConstants.keyIsFreshAccount, defaultValue: false);
+  }
+
   Future<UserModel> signIn({
     required String phoneNumber,
     required String password,
@@ -59,6 +63,7 @@ class AuthRepository {
       password: password,
     )).copyWith(role: existingRole);
 
+    await _storage.setBool(AppConstants.keyIsFreshAccount, false);
     await _storage.setBool(AppConstants.keyRememberMe, rememberMe);
     if (rememberMe) {
       await _persistUser(user);
@@ -80,6 +85,8 @@ class AuthRepository {
       email: email,
       password: password,
     );
+    await _storage.setBool(AppConstants.keyIsFreshAccount, true);
+    await _storage.setBool(AppConstants.keyDemoModeEnabled, false);
     await _storage.setBool(AppConstants.keyRememberMe, true);
     await _persistUser(user);
     return user;

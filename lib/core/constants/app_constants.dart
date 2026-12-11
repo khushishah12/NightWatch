@@ -25,10 +25,23 @@ abstract final class AppConstants {
   static const String defaultTimezone = 'Asia/Kolkata';
   static const int maxCachedSensorReadings = 5000;
 
+  // India national emergency helplines
+  static const String indiaEmergencyNumber = '112';
+  static const String indiaAmbulanceNumber = '108';
+  static const String indiaElderLineNumber = '14567';
+
+  // Supported display & voice assistant languages
+  static const List<String> supportedLanguages = [
+    'English',
+    'Hindi',
+    'Gujarati',
+  ];
+
   static const String keyOnboardingComplete = 'onboarding_complete';
   static const String keySelectedRole = 'selected_role';
   static const String keyCurrentUserJson = 'current_user_json';
   static const String keyRememberMe = 'remember_me';
+  static const String keyIsFreshAccount = 'is_fresh_account';
   static const String keyMonitoringPaused = 'monitoring_paused';
   static const String keySoundAlertsEnabled = 'sound_alerts_enabled';
   static const String keyPreferredLanguage = 'preferred_language';

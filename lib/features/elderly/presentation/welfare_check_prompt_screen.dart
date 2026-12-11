@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nightwatch/core/constants/route_constants.dart';
+import 'package:nightwatch/core/localization/app_localizations.dart';
 import 'package:nightwatch/core/theme/app_colors.dart';
 import 'package:nightwatch/core/theme/app_icons.dart';
 import 'package:nightwatch/core/theme/app_spacing.dart';
@@ -14,7 +15,9 @@ import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
 import 'package:nightwatch/models/ui_models.dart';
 import 'package:nightwatch/providers/safety_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
+import 'package:nightwatch/providers/voice_provider.dart';
 import 'package:nightwatch/services/safety_monitoring_service.dart';
+import 'package:nightwatch/services/voice_assistant_service.dart';
 
 /// Welfare check prompt screen matching Stitch `welfare_check_prompt/code.html`
 /// connected to [SafetyEngineNotifier].
@@ -34,10 +37,14 @@ class _WelfareCheckPromptScreenState
   bool _callingFamily = false;
   bool _localOkay = false;
   bool _localNeedsHelp = false;
+  bool _listeningVoice = false;
+  String? _lastVoiceTranscript;
+  late final VoiceAssistantService _voiceAssistant;
 
   @override
   void initState() {
     super.initState();
+    _voiceAssistant = ref.read(voiceAssistantServiceProvider);
     Future.microtask(() async {
       if (!mounted) return;
       final safetyState = ref.read(safetyEngineProvider);
@@ -53,6 +60,7 @@ class _WelfareCheckPromptScreenState
           _remainingSeconds = session.remainingSecondsAt(DateTime.now());
         });
       }
+      unawaited(_runVoiceCheckIn());
     });
 
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
@@ -74,7 +82,38 @@ class _WelfareCheckPromptScreenState
   @override
   void dispose() {
     _timer?.cancel();
+    unawaited(_voiceAssistant.stop());
     super.dispose();
+  }
+
+  Future<void> _runVoiceCheckIn() async {
+    if (!mounted || _localOkay || _localNeedsHelp) return;
+    final language = ref.read(currentLanguageProvider);
+    setState(() => _listeningVoice = true);
+    try {
+      final result = await ref
+          .read(voiceAssistantServiceProvider)
+          .askAndListenWelfareCheck(language);
+      if (!mounted || _localOkay || _localNeedsHelp) return;
+      setState(() {
+        _listeningVoice = false;
+        _lastVoiceTranscript = result.transcript.isEmpty
+            ? null
+            : result.transcript;
+      });
+      switch (result.intent) {
+        case VoiceReplyIntent.okay:
+          await _confirmOkay();
+        case VoiceReplyIntent.needsHelp:
+          await _requestHelp();
+        case VoiceReplyIntent.callFamily:
+          await _callFamily();
+        case VoiceReplyIntent.unknown:
+          break;
+      }
+    } catch (_) {
+      if (mounted) setState(() => _listeningVoice = false);
+    }
   }
 
   String get _formattedTimer {
@@ -87,10 +126,16 @@ class _WelfareCheckPromptScreenState
     _timer?.cancel();
     await ref.read(safetyEngineProvider.notifier).respondOkay();
     if (!mounted) return;
+    final l10n = ref.read(l10nProvider);
+    final lang = ref.read(currentLanguageProvider);
+    unawaited(
+      ref.read(voiceAssistantServiceProvider).speak(l10n.confirmedOkayVoice, lang),
+    );
     setState(() {
       _localOkay = true;
       _localNeedsHelp = false;
       _callingFamily = false;
+      _listeningVoice = false;
     });
   }
 
@@ -114,6 +159,7 @@ class _WelfareCheckPromptScreenState
   Widget build(BuildContext context) {
     final elderlyState = ref.watch(elderlyUiProvider);
     final safetyState = ref.watch(safetyEngineProvider);
+    final l10n = ref.watch(l10nProvider);
     final session = safetyState.activeWelfarePrompt;
     final outcome = session?.outcome;
 
@@ -198,7 +244,7 @@ class _WelfareCheckPromptScreenState
                                     )
                                   : (timedOut
                                         ? _buildTimedOutView(primaryShort)
-                                        : _buildPromptView())),
+                                        : _buildPromptView(l10n))),
                       ),
                     ),
                   ),
@@ -223,7 +269,7 @@ class _WelfareCheckPromptScreenState
     );
   }
 
-  Widget _buildPromptView() {
+  Widget _buildPromptView(NwL10n l10n) {
     return Column(
       children: [
         NwCard(
@@ -239,15 +285,17 @@ class _WelfareCheckPromptScreenState
                   color: AppColors.warningContainer,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  AppIcons.wavingHand,
+                child: Icon(
+                  _listeningVoice
+                      ? AppIcons.notificationsActive
+                      : AppIcons.wavingHand,
                   size: 42,
                   color: AppColors.onWarningContainer,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
-                'Just checking in! Are you okay?',
+                l10n.welfareVoiceQuestion,
                 textAlign: TextAlign.center,
                 style: AppTypography.displayLgMobile.copyWith(
                   color: AppColors.onSurface,
@@ -255,16 +303,35 @@ class _WelfareCheckPromptScreenState
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'We noticed an unusual pattern or missed check-in and wanted to check on you.',
+                _listeningVoice
+                    ? l10n.listeningStatus
+                    : l10n.welfareVoiceInstruction,
                 textAlign: TextAlign.center,
                 style: AppTypography.bodyLg.copyWith(color: AppColors.onSurface),
+              ),
+              if (_lastVoiceTranscript != null) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Heard: "$_lastVoiceTranscript"',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.bodySm.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.sm),
+              OutlinedButton.icon(
+                onPressed: _listeningVoice ? null : _runVoiceCheckIn,
+                icon: const Icon(AppIcons.notificationsActive, size: 18),
+                label: Text(_listeningVoice ? 'Listening...' : 'Speak Reply'),
               ),
             ],
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
         NwButton(
-          label: 'I\'m Okay',
+          label: l10n.imOkayLabel,
           variant: NwButtonVariant.successAction,
           icon: AppIcons.checkCircle,
           minHeight: AppSizing.elderlyActionMinHeight,
@@ -274,7 +341,7 @@ class _WelfareCheckPromptScreenState
         ),
         const SizedBox(height: AppSpacing.md),
         NwButton(
-          label: 'I Need Help',
+          label: l10n.needHelpLabel,
           variant: NwButtonVariant.criticalAction,
           icon: AppIcons.supportAgent,
           minHeight: AppSizing.elderlyActionMinHeight,
@@ -284,7 +351,7 @@ class _WelfareCheckPromptScreenState
         ),
         const SizedBox(height: AppSpacing.md),
         NwButton(
-          label: 'Call My Family',
+          label: l10n.callFamilyLabel,
           variant: NwButtonVariant.outlined,
           icon: AppIcons.call,
           minHeight: 60,

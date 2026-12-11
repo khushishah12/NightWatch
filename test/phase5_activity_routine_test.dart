@@ -474,28 +474,27 @@ void main() {
       );
 
       final nowUtc = DateTime.now().toUtc();
-      final summaryRepo = ActivitySummaryRepository(database: database);
-      await tester.runAsync(() async {
-        await summaryRepo.saveSummary(
-          ActivitySummaryModel.create(
-            userId: 'elderly_001',
-            windowStart: nowUtc.subtract(const Duration(minutes: 5)),
-            windowEnd: nowUtc,
-            activityLevel: ActivityLevel.moderateMovement,
-            movementScore: 28.0,
-            stationaryDurationSeconds: 100,
-            activeDurationSeconds: 200,
-            classificationConfidence: 0.91,
-            dataSource: DataSource.realSensor,
-          ),
-        );
-      });
+      final widgetDb = LocalDatabaseService.inMemory();
+      final summaryRepo = ActivitySummaryRepository(database: widgetDb);
+      await summaryRepo.saveSummary(
+        ActivitySummaryModel.create(
+          userId: 'elderly_001',
+          windowStart: nowUtc.subtract(const Duration(minutes: 5)),
+          windowEnd: nowUtc,
+          activityLevel: ActivityLevel.moderateMovement,
+          movementScore: 28.0,
+          stationaryDurationSeconds: 100,
+          activeDurationSeconds: 200,
+          classificationConfidence: 0.91,
+          dataSource: DataSource.realSensor,
+        ),
+      );
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             localStorageServiceProvider.overrideWithValue(storage),
-            localDatabaseServiceProvider.overrideWithValue(database),
+            localDatabaseServiceProvider.overrideWithValue(widgetDb),
             elderlyRoutineEvaluationProvider.overrideWith((ref) {
               return const RoutineMonitoringService().evaluateRoutine(
                 userId: 'elderly_001',
@@ -535,6 +534,12 @@ void main() {
         200,
       );
       expect(find.text('Routine & Baseline Status'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
     },
   );
 }

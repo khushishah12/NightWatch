@@ -6,11 +6,15 @@ import 'package:nightwatch/core/theme/app_colors.dart';
 import 'package:nightwatch/core/theme/app_icons.dart';
 import 'package:nightwatch/core/theme/app_spacing.dart';
 import 'package:nightwatch/core/theme/app_typography.dart';
+import 'package:nightwatch/core/localization/app_localizations.dart';
 import 'package:nightwatch/features/shared/widgets/nw_button.dart';
 import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
 import 'package:nightwatch/providers/role_provider.dart';
+import 'package:nightwatch/providers/sensor_provider.dart';
+import 'package:nightwatch/providers/settings_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
+import 'package:nightwatch/providers/voice_provider.dart';
 
 /// Permissions explanation and privacy consent screen matching Stitch
 /// `permissions_and_privacy/code.html`.
@@ -25,6 +29,22 @@ class PermissionsPrivacyScreen extends ConsumerStatefulWidget {
 class _PermissionsPrivacyScreenState
     extends ConsumerState<PermissionsPrivacyScreen> {
   String? _consentError;
+  String? _permissionStatusMsg;
+
+  Future<void> _requestBackgroundAndVoicePermissions() async {
+    final sensorNotifier = ref.read(sensorControllerProvider.notifier);
+    await sensorNotifier.requestSensorPermissions();
+    await sensorNotifier.requestBatteryOptimizationExemption();
+    final micGranted = await ref
+        .read(voiceAssistantServiceProvider)
+        .requestPermission();
+    if (!mounted) return;
+    setState(() {
+      _permissionStatusMsg = micGranted
+          ? 'Motion, Notifications, Battery Exemption, and Microphone voice permissions updated.'
+          : 'Sensor & Notification permissions requested. Allow Microphone to reply by voice.';
+    });
+  }
 
   void _handleContinue() {
     final permState = ref.read(permissionsUiProvider);
@@ -48,6 +68,9 @@ class _PermissionsPrivacyScreenState
   Widget build(BuildContext context) {
     final permState = ref.watch(permissionsUiProvider);
     final notifier = ref.read(permissionsUiProvider.notifier);
+    final settings = ref.watch(appSettingsProvider);
+    final selectedLang = AppLanguage.fromPreference(settings.preferredLanguage);
+    final l10n = NwL10n(selectedLang);
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -84,7 +107,7 @@ class _PermissionsPrivacyScreenState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'How NightWatch protects you',
+                          l10n.onboardingTitle,
                           style: AppTypography.headlineMd.copyWith(
                             color: AppColors.onSurface,
                           ),
@@ -94,6 +117,90 @@ class _PermissionsPrivacyScreenState
                           'Review why NightWatch asks for each phone capability. You stay in control.',
                           style: AppTypography.bodyMd.copyWith(
                             color: AppColors.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+
+                        // Language Selection for Display & Voice Assistant (EN / HI / GU)
+                        NwCard(
+                          borderRadius: AppRadii.xl,
+                          borderColor: AppColors.primary.withValues(alpha: 0.35),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.chooseLanguageTitle,
+                                style: AppTypography.titleMd.copyWith(
+                                  color: AppColors.onSurface,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                l10n.chooseLanguageSubtitle,
+                                style: AppTypography.bodySm.copyWith(
+                                  color: AppColors.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              Wrap(
+                                spacing: AppSpacing.xs,
+                                runSpacing: AppSpacing.xs,
+                                children: [
+                                  for (final lang in AppLanguage.values)
+                                    ChoiceChip(
+                                      label: Text(lang.displayLabel),
+                                      selected: selectedLang == lang,
+                                      onSelected: (_) {
+                                        ref
+                                            .read(appSettingsProvider.notifier)
+                                            .setPreferredLanguage(
+                                              lang.storageValue,
+                                            );
+                                      },
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+
+                        // Background sensor & voice permission CTA
+                        NwCard(
+                          borderRadius: AppRadii.xl,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.backgroundSensorTitle,
+                                style: AppTypography.titleMd.copyWith(
+                                  color: AppColors.onSurface,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                l10n.backgroundSensorBody,
+                                style: AppTypography.bodySm.copyWith(
+                                  color: AppColors.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.sm),
+                              NwButton(
+                                label: 'Grant Background & Voice Permissions',
+                                variant: NwButtonVariant.outlined,
+                                icon: AppIcons.sensors,
+                                onPressed: _requestBackgroundAndVoicePermissions,
+                              ),
+                              if (_permissionStatusMsg != null) ...[
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  _permissionStatusMsg!,
+                                  style: AppTypography.bodySm.copyWith(
+                                    color: AppColors.successAction,
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                         const SizedBox(height: AppSpacing.md),

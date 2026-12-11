@@ -30,10 +30,16 @@ abstract class BackgroundMonitoringGateway {
 /// foreground service notification while elderly safety sensors are collecting.
 class AndroidBackgroundMonitoringService
     implements BackgroundMonitoringGateway {
-  AndroidBackgroundMonitoringService({FlutterLocalNotificationsPlugin? plugin})
-    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+  AndroidBackgroundMonitoringService({
+    FlutterLocalNotificationsPlugin? plugin,
+    MethodChannel? sensorChannel,
+  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
+       _sensorChannel =
+           sensorChannel ??
+           const MethodChannel('com.nightwatch.nightwatch/sensors');
 
   final FlutterLocalNotificationsPlugin _plugin;
+  final MethodChannel _sensorChannel;
   bool _initialized = false;
 
   bool get _isAndroid => !kIsWeb && Platform.isAndroid;
@@ -116,6 +122,9 @@ class AndroidBackgroundMonitoringService
         startType: AndroidServiceStartType.startSticky,
         foregroundServiceTypes: serviceTypes,
       );
+      try {
+        await _sensorChannel.invokeMethod<bool>('acquireSensorWakeLock');
+      } catch (_) {}
       return const BackgroundMonitoringResult(active: true);
     } on PlatformException catch (e) {
       return BackgroundMonitoringResult(
@@ -141,6 +150,7 @@ class AndroidBackgroundMonitoringService
     try {
       final androidPlugin = await _ensureInitialized();
       await androidPlugin?.stopForegroundService();
+      await _sensorChannel.invokeMethod<bool>('releaseSensorWakeLock');
     } catch (_) {
       // Safe best-effort cleanup when stopping service.
     }

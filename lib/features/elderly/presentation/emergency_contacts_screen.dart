@@ -11,6 +11,7 @@ import 'package:nightwatch/features/shared/widgets/nw_card.dart';
 import 'package:nightwatch/features/shared/widgets/nw_confirmation_dialog.dart';
 import 'package:nightwatch/features/shared/widgets/nw_state_views.dart';
 import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
+import 'package:nightwatch/providers/caregiver_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
 
 /// Emergency contact management screen matching Stitch `emergency_contact_management/code.html`.
@@ -38,13 +39,26 @@ class _EmergencyContactsScreenState
     super.dispose();
   }
 
-  void _saveNewContact() {
+  Future<void> _saveNewContact() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    final name = _nameController.text.trim();
+    final rel = _relController.text.trim();
+    final phone = _phoneController.text.trim();
+    final isFirst = ref.read(elderlyUiProvider).emergencyContacts.isEmpty;
     ref.read(elderlyUiProvider.notifier).addEmergencyContact(
-      name: _nameController.text,
-      relationship: _relController.text,
-      phoneNumber: _phoneController.text,
+      name: name,
+      relationship: rel,
+      phoneNumber: phone,
     );
+    await ref
+        .read(localConnectionProvider.notifier)
+        .addApprovedFamilyMemberFromOnboarding(
+          caregiverName: name,
+          relationship: rel,
+          phoneNumber: phone,
+          isPrimary: isFirst,
+        );
+    if (!mounted) return;
     _nameController.clear();
     _relController.clear();
     _phoneController.clear();
@@ -172,7 +186,7 @@ class _EmergencyContactsScreenState
                                           controller: _phoneController,
                                           keyboardType: TextInputType.phone,
                                           decoration: const InputDecoration(
-                                            hintText: '(555) 000-0000',
+                                            hintText: '+91 98765 43210',
                                           ),
                                           validator: Validators.phoneNumber,
                                         ),

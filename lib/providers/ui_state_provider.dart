@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nightwatch/data/demo_data.dart';
 import 'package:nightwatch/models/ui_models.dart';
+import 'package:nightwatch/providers/auth_provider.dart';
 
 /// Phase 2 permission & consent state (UI toggles without live sensor binding).
 class PermissionsUiState {
@@ -117,8 +118,29 @@ class ElderlyUiState {
 class ElderlyUiNotifier extends Notifier<ElderlyUiState> {
   @override
   ElderlyUiState build() {
-    return const ElderlyUiState(
-      profileName: 'Arthur Miller',
+    final user = ref.watch(currentUserProvider);
+    final isFresh = ref.watch(isFreshAccountProvider);
+    if (isFresh) {
+      return ElderlyUiState(
+        profileName: user != null && user.fullName.trim().isNotEmpty
+            ? user.fullName.trim()
+            : 'New Member',
+        ageOrYear: '',
+        activityPreference: 'Light indoor movement & short walks',
+        wakeTimeLabel: '7:00 AM',
+        sleepTimeLabel: '10:00 PM',
+        lastCheckInLabel: 'No check-ins yet',
+        checkedInRecently: false,
+        checkInHistory: const [],
+        emergencyContacts: const [],
+        familyConnections: const [],
+        pendingRequests: const [],
+      );
+    }
+    return ElderlyUiState(
+      profileName: user != null && user.fullName.trim().isNotEmpty
+          ? user.fullName.trim()
+          : 'Arthur Miller',
       ageOrYear: '74',
       activityPreference: 'Light indoor movement & short walks',
       wakeTimeLabel: '7:30 AM',
@@ -289,6 +311,24 @@ class CaregiverUiState {
   final String notificationSound;
 
   LovedOneSummary get selectedLovedOne {
+    if (lovedOnes.isEmpty) {
+      return const LovedOneSummary(
+        id: '',
+        name: 'No Loved One Linked',
+        relationship: 'Connect via Family Code',
+        initials: 'NW',
+        statusLevel: SafetyStatusLevel.offline,
+        statusLabel: 'Not Connected',
+        lastCheckIn: 'None yet',
+        monitoringStatus: 'Not linked',
+        deviceConnectivity: 'Waiting for family link',
+        nextCheckIn: '—',
+        activeDuration: '0m',
+        restDuration: '0m',
+        movementLabel: '—',
+        phoneNumber: '',
+      );
+    }
     return lovedOnes.firstWhere(
       (item) => item.id == selectedLovedOneId,
       orElse: () => lovedOnes.first,
@@ -296,6 +336,18 @@ class CaregiverUiState {
   }
 
   SafetyAlertItem get selectedAlert {
+    if (alerts.isEmpty) {
+      return const SafetyAlertItem(
+        id: '',
+        lovedOneId: '',
+        lovedOneName: 'No Loved One Linked',
+        title: 'No safety alert selected',
+        summary: 'No active or historical alerts yet for this account.',
+        timestampLabel: '—',
+        category: AlertCategory.resolved,
+        badgeLabel: 'None',
+      );
+    }
     return alerts.firstWhere(
       (item) => item.id == selectedAlertId,
       orElse: () => alerts.first,
@@ -352,6 +404,32 @@ class CaregiverUiState {
 class CaregiverUiNotifier extends Notifier<CaregiverUiState> {
   @override
   CaregiverUiState build() {
+    final user = ref.watch(currentUserProvider);
+    final isFresh = ref.watch(isFreshAccountProvider);
+    if (isFresh) {
+      return CaregiverUiState(
+        profileName: user != null && user.fullName.trim().isNotEmpty
+            ? user.fullName.trim()
+            : 'Family Caregiver',
+        phoneNumber: user?.phoneNumber ?? '',
+        email: user?.email ?? '',
+        relationship: 'Daughter',
+        alertMethod: 'Push + Call',
+        lovedOnes: const [],
+        selectedLovedOneId: '',
+        alerts: const [],
+        selectedAlertId: '',
+        outgoingRequests: const [],
+        urgentAlertsEnabled: true,
+        unansweredCheckInsEnabled: true,
+        deviceOfflineEnabled: true,
+        dailySummaryEnabled: false,
+        quietHoursEnabled: true,
+        quietHoursStart: '11:00 PM',
+        quietHoursEnd: '7:00 AM',
+        notificationSound: 'Calm Chime (Default)',
+      );
+    }
     return const CaregiverUiState(
       profileName: 'Sarah Miller',
       phoneNumber: '(555) 842-1930',

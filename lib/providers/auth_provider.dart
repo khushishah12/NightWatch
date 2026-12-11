@@ -126,3 +126,10 @@ final authProvider = NotifierProvider<AuthNotifier, AuthState>(
 final currentUserProvider = Provider<UserModel?>((ref) {
   return ref.watch(authProvider).user;
 });
+
+/// True when the active session came from a freshly registered account
+/// (which starts with zero pre-seeded demo family members).
+final isFreshAccountProvider = Provider<bool>((ref) {
+  ref.watch(authProvider);
+  return ref.read(authRepositoryProvider).isFreshAccount();
+});

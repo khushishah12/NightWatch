@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nightwatch/core/constants/app_constants.dart';
 import 'package:nightwatch/core/constants/route_constants.dart';
 import 'package:nightwatch/core/theme/app_colors.dart';
 import 'package:nightwatch/core/theme/app_icons.dart';
@@ -11,6 +12,7 @@ import 'package:nightwatch/features/shared/widgets/nw_confirmation_dialog.dart';
 import 'package:nightwatch/features/shared/widgets/nw_top_bar.dart';
 import 'package:nightwatch/providers/safety_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
+import 'package:nightwatch/providers/voice_provider.dart';
 
 /// Emergency SOS screen matching Stitch `emergency_sos/code.html`.
 class EmergencySosScreen extends ConsumerStatefulWidget {
@@ -47,6 +49,7 @@ class _EmergencySosScreenState extends ConsumerState<EmergencySosScreen> {
   @override
   Widget build(BuildContext context) {
     final contacts = ref.watch(elderlyUiProvider).emergencyContacts;
+    final l10n = ref.watch(l10nProvider);
     final summaryNames = contacts.isEmpty
         ? 'your emergency contacts'
         : contacts.take(2).map((c) => c.name).join(' and ');
@@ -180,6 +183,37 @@ class _EmergencySosScreenState extends ConsumerState<EmergencySosScreen> {
                         ),
                         const SizedBox(height: AppSpacing.md),
 
+                        if (contacts.isEmpty) ...[
+                          NwCard(
+                            child: Column(
+                              children: [
+                                Text(
+                                  'No family contacts added yet',
+                                  style: AppTypography.titleMd.copyWith(
+                                    color: AppColors.onSurface,
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  'Add Indian family mobile contacts (+91) so SOS alerts notify someone right away.',
+                                  textAlign: TextAlign.center,
+                                  style: AppTypography.bodySm.copyWith(
+                                    color: AppColors.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                FilledButton.tonalIcon(
+                                  onPressed: () => context.push(
+                                    RoutePaths.elderlyEmergencyContacts,
+                                  ),
+                                  icon: const Icon(AppIcons.personAdd, size: 18),
+                                  label: const Text('Add Family Contact'),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                        ],
                         for (var i = 0; i < contacts.length; i++) ...[
                           if (i == 0)
                             NwCard(
@@ -345,6 +379,74 @@ class _EmergencySosScreenState extends ConsumerState<EmergencySosScreen> {
                             ),
                           const SizedBox(height: AppSpacing.md),
                         ],
+                        const SizedBox(height: AppSpacing.sm),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            l10n.indiaHelplinesTitle,
+                            style: AppTypography.titleLg.copyWith(
+                              color: AppColors.onSurface,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        NwCard(
+                          child: Column(
+                            children: [
+                              for (final line in [
+                                (
+                                  number: AppConstants.indiaEmergencyNumber,
+                                  label: 'National Emergency (Police / Fire / Ambulance)',
+                                ),
+                                (
+                                  number: AppConstants.indiaAmbulanceNumber,
+                                  label: 'Medical Emergency Ambulance (India)',
+                                ),
+                                (
+                                  number: AppConstants.indiaElderLineNumber,
+                                  label: 'Elder Line (Senior Citizen Helpline)',
+                                ),
+                              ]) ...[
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            line.number,
+                                            style: AppTypography.titleMd.copyWith(
+                                              color: AppColors.criticalAction,
+                                            ),
+                                          ),
+                                          Text(
+                                            line.label,
+                                            style: AppTypography.bodySm.copyWith(
+                                              color: AppColors.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    OutlinedButton.icon(
+                                      onPressed: () {
+                                        setState(() {
+                                          _statusMessage =
+                                              'Dialing ${line.number} (${line.label})...';
+                                        });
+                                      },
+                                      icon: const Icon(AppIcons.call, size: 16),
+                                      label: const Text('Call'),
+                                    ),
+                                  ],
+                                ),
+                                if (line.number != AppConstants.indiaElderLineNumber)
+                                  const Divider(height: 16),
+                              ],
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),

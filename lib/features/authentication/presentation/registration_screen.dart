@@ -123,7 +123,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                                 NwTextField(
                                   label: 'Full name',
                                   controller: _nameController,
-                                  hintText: 'Arthur Miller',
+                                  hintText: 'Ramesh Kulkarni',
                                   textInputAction: TextInputAction.next,
                                   autofillHints: const [AutofillHints.name],
                                   validator: (v) => Validators.requiredField(
@@ -135,7 +135,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                                 NwTextField(
                                   label: 'Phone number',
                                   controller: _phoneController,
-                                  hintText: '(555) 234-5678',
+                                  hintText: '+91 98765 43210',
                                   keyboardType: TextInputType.phone,
                                   textInputAction: TextInputAction.next,
                                   autofillHints: const [
@@ -147,7 +147,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                                 NwTextField(
                                   label: 'Email address',
                                   controller: _emailController,
-                                  hintText: 'arthur.miller@email.com',
+                                  hintText: 'ramesh.kulkarni@email.com',
                                   keyboardType: TextInputType.emailAddress,
                                   textInputAction: TextInputAction.next,
                                   autofillHints: const [AutofillHints.email],

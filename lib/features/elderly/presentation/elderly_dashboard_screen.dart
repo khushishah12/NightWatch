@@ -15,11 +15,14 @@ import 'package:nightwatch/models/check_in_model.dart';
 import 'package:nightwatch/models/domain_enums.dart';
 import 'package:nightwatch/providers/activity_provider.dart';
 import 'package:nightwatch/providers/auth_provider.dart';
+import 'package:nightwatch/providers/caregiver_provider.dart';
 import 'package:nightwatch/providers/data_providers.dart';
+import 'package:nightwatch/providers/reminder_provider.dart';
 import 'package:nightwatch/providers/safety_provider.dart';
 import 'package:nightwatch/providers/sensor_provider.dart';
 import 'package:nightwatch/providers/settings_provider.dart';
 import 'package:nightwatch/providers/ui_state_provider.dart';
+import 'package:nightwatch/providers/voice_provider.dart';
 import 'package:nightwatch/services/sensor_service.dart';
 
 /// Elderly Home Dashboard matching Stitch `elderly_home_dashboard/code.html`.
@@ -36,6 +39,24 @@ class ElderlyDashboardScreen extends ConsumerWidget {
     final routineEval = ref.watch(elderlyRoutineEvaluationProvider);
     final safetyState = ref.watch(safetyEngineProvider);
     final activePrompt = safetyState.activeWelfarePrompt;
+    ref.listen(
+      safetyEngineProvider.select((s) => s.activeWelfarePrompt),
+      (prev, next) {
+        if (next != null &&
+            next.isPending &&
+            prev?.promptId != next.promptId) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) {
+              context.push(RoutePaths.elderlyWelfareCheck);
+            }
+          });
+        }
+      },
+    );
+    final l10n = ref.watch(l10nProvider);
+    final isFreshAccount = ref.watch(isFreshAccountProvider);
+    final connState = ref.watch(localConnectionProvider);
+    final reminderState = ref.watch(reminderProvider);
     final firstName = user != null && user.fullName.trim().isNotEmpty
         ? user.firstName
         : elderlyState.profileName.split(' ').first;
@@ -87,9 +108,13 @@ class ElderlyDashboardScreen extends ConsumerWidget {
         ? 'Last sensor update ${DateTimeUtils.formatTime12Hour(sensorState.lastSensorUpdateAt!.toLocal())}'
         : (isPaused ? 'Paused by $firstName' : 'No sensor sample yet');
 
-    final familyNames = elderlyState.familyConnections.isEmpty
+    final connectedNames = {
+      ...connState.connectedCaregivers.map((c) => c.caregiverName),
+      ...elderlyState.familyConnections.map((c) => c.name),
+    };
+    final familyNames = connectedNames.isEmpty
         ? 'No family connected yet'
-        : elderlyState.familyConnections.map((c) => c.name).join(', ');
+        : connectedNames.join(', ');
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -310,7 +335,7 @@ class ElderlyDashboardScreen extends ConsumerWidget {
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
-                        activePrompt.promptMessage,
+                        l10n.welfareVoiceQuestion,
                         style: AppTypography.titleMd.copyWith(
                           color: AppColors.onSurface,
                         ),
@@ -320,7 +345,7 @@ class ElderlyDashboardScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'NightWatch detected ${activePrompt.triggerEventType.displayLabel}. Let us know you are okay.',
+                  '${activePrompt.triggerEventType.displayLabel} — ${l10n.welfareVoiceInstruction}',
                   style: AppTypography.bodySm.copyWith(
                     color: AppColors.onSurfaceVariant,
                   ),
@@ -339,7 +364,7 @@ class ElderlyDashboardScreen extends ConsumerWidget {
                       onPressed: () => ref
                           .read(safetyEngineProvider.notifier)
                           .respondOkay(),
-                      child: const Text('I\'m Okay'),
+                      child: Text(l10n.imOkayLabel),
                     ),
                   ],
                 ),
@@ -385,8 +410,10 @@ class ElderlyDashboardScreen extends ConsumerWidget {
         // Large Quick Actions
         NwButton(
           label: elderlyState.checkedInRecently
-              ? 'Checked In — I\'m Okay'
-              : 'I\'m Okay',
+              ? (l10n.language.code == 'en'
+                    ? 'Checked In — I\'m Okay'
+                    : '${l10n.imOkayQuickAction} ✓')
+              : l10n.imOkayQuickAction,
           variant: NwButtonVariant.successAction,
           icon: AppIcons.thumbUp,
           minHeight: AppSizing.elderlyActionMinHeight,
@@ -409,7 +436,7 @@ class ElderlyDashboardScreen extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.md),
         NwButton(
-          label: 'Emergency SOS',
+          label: l10n.sosQuickAction,
           variant: NwButtonVariant.criticalAction,
           icon: AppIcons.emergency,
           minHeight: AppSizing.elderlyActionMinHeight,
@@ -417,6 +444,82 @@ class ElderlyDashboardScreen extends ConsumerWidget {
           textStyle: AppTypography.titleLg,
           onPressed: () => context.push(RoutePaths.elderlySos),
         ),
+        if (isFreshAccount &&
+            elderlyState.emergencyContacts.isEmpty &&
+            connState.connectedCaregivers.isEmpty) ...[
+          const SizedBox(height: AppSpacing.md),
+          NwCard(
+            borderColor: AppColors.primary.withValues(alpha: 0.4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.addFamilyPromptTitle,
+                  style: AppTypography.titleMd.copyWith(
+                    color: AppColors.onSurface,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  l10n.addFamilyPromptSubtitle,
+                  style: AppTypography.bodySm.copyWith(
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: () =>
+                          context.push(RoutePaths.elderlyProfileSetup),
+                      icon: const Icon(AppIcons.personAdd, size: 18),
+                      label: const Text('Add Family & Reminders'),
+                    ),
+                    OutlinedButton(
+                      onPressed: () => context.go(RoutePaths.elderlyFamily),
+                      child: const Text('Share Family Code'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (reminderState.dueReminders.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.md),
+          for (final due in reminderState.dueReminders)
+            NwCard(
+              borderColor: AppColors.secondaryAction.withValues(alpha: 0.5),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Due Reminder: ${due.title}',
+                    style: AppTypography.titleMd.copyWith(
+                      color: AppColors.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    '${due.category.label} • ${due.formattedTime} • Set by ${due.createdByContactName}'
+                    '${due.notes?.isNotEmpty == true ? '\n${due.notes}' : ''}',
+                    style: AppTypography.bodySm.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  FilledButton.tonal(
+                    onPressed: () => ref
+                        .read(reminderProvider.notifier)
+                        .acknowledgeReminder(due.reminderId),
+                    child: const Text('Done / Taken'),
+                  ),
+                ],
+              ),
+            ),
+        ],
         const SizedBox(height: AppSpacing.lg),
 
         // Daily Overview Cards
@@ -511,6 +614,17 @@ class ElderlyDashboardScreen extends ConsumerWidget {
               ],
             ],
           ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        _OverviewTile(
+          icon: AppIcons.notificationsActive,
+          iconBg: AppColors.primaryContainer,
+          iconFg: AppColors.onPrimaryContainer,
+          title: l10n.remindersHeading,
+          subtitle: reminderState.reminders.isEmpty
+              ? 'Tap to add medicine or routine reminders'
+              : '${reminderState.reminders.length} scheduled • Next: ${reminderState.reminders.first.formattedTime} (${reminderState.reminders.first.title})',
+          onTap: () => context.push(RoutePaths.elderlyProfileSetup),
         ),
         const SizedBox(height: AppSpacing.md),
         _OverviewTile(

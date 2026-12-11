@@ -608,7 +608,6 @@ void main() {
     await tester.runAsync(() async {
       await settingsBox.clear();
       await sessionBox.clear();
-      await database.clearAll();
     });
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
@@ -617,6 +616,7 @@ void main() {
       settingsBox: settingsBox,
       sessionBox: sessionBox,
     );
+    final widgetDb = LocalDatabaseService.inMemory();
     final customExporter = JsonExportService(
       directoryProvider: () async => exportTempDir,
     );
@@ -625,7 +625,7 @@ void main() {
       ProviderScope(
         overrides: [
           localStorageServiceProvider.overrideWithValue(storage),
-          localDatabaseServiceProvider.overrideWithValue(database),
+          localDatabaseServiceProvider.overrideWithValue(widgetDb),
           jsonExportServiceProvider.overrideWithValue(customExporter),
         ],
         child: const NightWatchApp(),
@@ -667,17 +667,24 @@ void main() {
     await tester.ensureVisible(find.text('Seed Sample Records (Simulated)'));
     await tester.pumpAndSettle();
 
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Seed Sample Records (Simulated)'));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    });
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('Seed Sample Records (Simulated)'));
+    await tester.pump();
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pumpAndSettle();
+      if (find.textContaining('Seeded simulated records').evaluate().isNotEmpty) {
+        break;
+      }
+    }
 
     await tester.scrollUntilVisible(
       find.text(
         'Seeded simulated records and queued them in LocalDataSyncRepository.',
       ),
       200,
+      scrollable: find.byType(Scrollable).first,
     );
     expect(
       find.text(
@@ -695,7 +702,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
       await tester.tap(find.text('Export Complete Monitoring Payload'));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
     });
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
@@ -704,5 +711,11 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Last Exported File'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
   });
 }
