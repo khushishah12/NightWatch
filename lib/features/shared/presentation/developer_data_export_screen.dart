@@ -27,6 +27,7 @@ import 'package:nightwatch/providers/auth_provider.dart';
 import 'package:nightwatch/providers/caregiver_provider.dart';
 import 'package:nightwatch/providers/data_providers.dart';
 import 'package:nightwatch/providers/settings_provider.dart';
+import 'package:nightwatch/services/dynamodb_schema.dart';
 import 'package:nightwatch/services/json_export_service.dart';
 
 /// Development settings screen for inspecting local Hive storage, seeding
@@ -661,6 +662,98 @@ class _DeveloperDataExportScreenState
                           ),
                         ),
                       ],
+
+                      const SizedBox(height: AppSpacing.md),
+                      // DynamoDB Preparation Mode Inspector (Zero live AWS calls)
+                      NwCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'AWS DynamoDB Sync (Prep Mode)',
+                                    style: AppTypography.titleMd.copyWith(
+                                      color: AppColors.onSurface,
+                                    ),
+                                  ),
+                                ),
+                                NwStatusBadge(
+                                  label: ref
+                                          .watch(dynamoDbConfigProvider)
+                                          .canAttemptLiveNetworkCalls
+                                      ? 'Live Enabled'
+                                      : 'Prep Guard Active',
+                                  tone: NwBadgeTone.warning,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              'Region: ${ref.watch(dynamoDbConfigProvider).region} • '
+                              'Tables: ${ref.watch(dynamoDbConfigProvider).tables.recordsTable}, '
+                              '${ref.watch(dynamoDbConfigProvider).tables.sensorReadingsTable}',
+                              style: AppTypography.bodySm.copyWith(
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            NwButton(
+                              label: 'Verify Offline DynamoDB Sync Guard',
+                              variant: NwButtonVariant.neutral,
+                              icon: AppIcons.storage,
+                              onPressed: _busy
+                                  ? null
+                                  : () async {
+                                      final sync = ref.read(
+                                        dynamoDbDataSyncRepositoryProvider,
+                                      );
+                                      final res = await sync.syncPendingRecords(
+                                        userId: _activeUserId,
+                                        deviceId: _deviceId,
+                                        timezone: 'Asia/Kolkata',
+                                        monitoringStatus:
+                                            MonitoringStatusModel.create(
+                                              userId: _activeUserId,
+                                              deviceId: _deviceId,
+                                              status: MonitoringState.active,
+                                            ),
+                                        deviceStatus: DeviceStatusModel.create(
+                                          deviceId: _deviceId,
+                                        ),
+                                      );
+                                      if (!mounted) return;
+                                      setState(() {
+                                        _statusMessage =
+                                            res.message ?? res.outcome.name;
+                                      });
+                                    },
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            NwButton(
+                              label: 'Preview Today\'s DynamoDB Partition Keys',
+                              variant: NwButtonVariant.outlined,
+                              icon: AppIcons.dataObject,
+                              onPressed: _busy
+                                  ? null
+                                  : () {
+                                      final todayKeys =
+                                          DynamoDbSchemaMapper
+                                              .utcDateKeysForLocalDate(
+                                                DateTime.now(),
+                                              );
+                                      setState(() {
+                                        _statusMessage =
+                                            'Date query PKs for $_activeUserId: '
+                                            'Records=[${todayKeys.map((k) => DynamoDbSchemaMapper.userDatePk(_activeUserId, k)).join(', ')}], '
+                                            'Sensors=[${todayKeys.map((k) => DynamoDbSchemaMapper.sensorDatePk(_activeUserId, k)).join(', ')}]';
+                                      });
+                                    },
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),

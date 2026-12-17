@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nightwatch/core/configuration/dynamodb_config.dart';
 import 'package:nightwatch/providers/storage_provider.dart';
 import 'package:nightwatch/repositories/activity_summary_repository.dart';
 import 'package:nightwatch/repositories/check_in_repository.dart';
 import 'package:nightwatch/repositories/connection_repository.dart';
 import 'package:nightwatch/repositories/data_sync_repository.dart';
+import 'package:nightwatch/repositories/dynamodb_data_sync_repository.dart';
+import 'package:nightwatch/repositories/dynamodb_repository.dart';
 import 'package:nightwatch/repositories/notification_repository.dart';
 import 'package:nightwatch/repositories/reminder_repository.dart';
 import 'package:nightwatch/repositories/safety_event_repository.dart';
@@ -11,6 +14,7 @@ import 'package:nightwatch/repositories/sensor_reading_repository.dart';
 import 'package:nightwatch/repositories/user_profile_repository.dart';
 import 'package:nightwatch/repositories/winter_shield_repository.dart';
 import 'package:nightwatch/services/durable_ingestion_queue_service.dart';
+import 'package:nightwatch/services/dynamodb_service.dart';
 import 'package:nightwatch/services/json_export_service.dart';
 import 'package:nightwatch/services/notification_payload_parser.dart';
 import 'package:nightwatch/services/notification_service.dart';
@@ -82,7 +86,7 @@ final winterShieldRepositoryProvider = Provider<WinterShieldRepository>((ref) {
   return WinterShieldRepository(database: ref.watch(localDatabaseServiceProvider));
 });
 
-final dataSyncRepositoryProvider = Provider<DataSyncRepository>((ref) {
+final localDataSyncRepositoryProvider = Provider<LocalDataSyncRepository>((ref) {
   return LocalDataSyncRepository(
     database: ref.watch(localDatabaseServiceProvider),
     sensorReadingRepository: ref.watch(sensorReadingRepositoryProvider),
@@ -91,6 +95,55 @@ final dataSyncRepositoryProvider = Provider<DataSyncRepository>((ref) {
     checkInRepository: ref.watch(checkInRepositoryProvider),
   );
 });
+
+final dataSyncRepositoryProvider = Provider<DataSyncRepository>((ref) {
+  return ref.watch(localDataSyncRepositoryProvider);
+});
+
+// -----------------------------------------------------------------------------
+// Amazon DynamoDB-Only Preparation Mode Providers (No live AWS calls until 17 Dec)
+// -----------------------------------------------------------------------------
+
+final dynamoDbConfigProvider = Provider<DynamoDbConfig>((ref) {
+  return DynamoDbConfig.preparation;
+});
+
+final dynamoDbCredentialsProvider = Provider<DynamoDbCredentialsProvider>((
+  ref,
+) {
+  return const UnconfiguredDynamoDbCredentialsProvider();
+});
+
+final dynamoDbTransportProvider = Provider<DynamoDbTransport>((ref) {
+  final config = ref.watch(dynamoDbConfigProvider);
+  if (!config.canAttemptLiveNetworkCalls) {
+    return const PreparationModeDynamoDbTransport();
+  }
+  return HttpDynamoDbTransport(
+    credentialsProvider: ref.watch(dynamoDbCredentialsProvider),
+  );
+});
+
+final dynamoDbServiceProvider = Provider<DynamoDBService>((ref) {
+  return DynamoDBService(
+    config: ref.watch(dynamoDbConfigProvider),
+    transport: ref.watch(dynamoDbTransportProvider),
+  );
+});
+
+final dynamoDbRepositoryProvider = Provider<DynamoDBRepository>((ref) {
+  return DynamoDBRepository(service: ref.watch(dynamoDbServiceProvider));
+});
+
+final dynamoDbDataSyncRepositoryProvider =
+    Provider<DynamoDBDataSyncRepository>((ref) {
+      return DynamoDBDataSyncRepository(
+        localSyncRepository: ref.watch(localDataSyncRepositoryProvider),
+        dynamoDbRepository: ref.watch(dynamoDbRepositoryProvider),
+        dynamoDbService: ref.watch(dynamoDbServiceProvider),
+        connectivityProbe: ref.watch(networkConnectivityProbeProvider),
+      );
+    });
 
 final jsonExportServiceProvider = Provider<JsonExportService>((ref) {
   return JsonExportService();
